@@ -123,9 +123,9 @@ thead th{position:sticky;top:0;background:#f3f3ea;z-index:1}
 
 /* hero */
 .hero{position:relative;height:170vh}
-.hero-in{position:sticky;top:0;height:100vh;min-height:620px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:110px 0 40px;clip-path:ellipse(100% 0% at 50% 0);transition:clip-path 1.4s var(--ease)}
+.hero-in{position:sticky;top:0;height:100vh;min-height:620px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:120px 0 40px;clip-path:ellipse(100% 0% at 50% 0);transition:clip-path 1.4s var(--ease)}
 .loaded .hero-in{clip-path:ellipse(100% 120% at 50% 0)}
-.hero h1{font-size:clamp(72px,11.5vw,190px);transform-origin:0 100%;will-change:transform}
+.hero h1{font-size:min(clamp(72px,11.5vw,190px),15.5vh);transform-origin:0 100%;will-change:transform}
 .oval{display:inline-block;vertical-align:middle;height:.62em;width:var(--ow,1.4em);margin:0 .06em .1em;border-radius:999px;background:var(--volt);position:relative;overflow:hidden;transition:width .2s linear}
 .oval::after{content:"";position:absolute;inset:18% 10%;border-radius:999px;border:2px solid rgba(25,28,21,.55)}
 .hero-foot{display:flex;flex-wrap:wrap;gap:24px 40px;justify-content:space-between;align-items:flex-end;margin-top:40px}
@@ -438,7 +438,7 @@ td.no{color:var(--subtle)}
     ['Café one-pager', 'https://cafe-site-unbranded.vercel.app/', 'cafe-site-unbranded.vercel.app'],
     ['Commons Festival Night', 'https://commons-festival-night.vercel.app/', 'commons-festival-night.vercel.app'],
     ['Mira Skin Concept', 'https://mira-skin-concept.vercel.app/', 'mira-skin-concept.vercel.app'],
-    ['Eksaath', 'https://eksaath.vercel.app/', 'eksaath.vercel.app'],
+    ['Eksaath', 'https://eksaath-mauve.vercel.app/', 'eksaath-mauve.vercel.app'],
     ['Footnotes Review', 'https://footnotes-review.vercel.app/', 'footnotes-review.vercel.app']
   ];
 

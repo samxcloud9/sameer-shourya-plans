@@ -147,3 +147,16 @@ html{transition:--volt .7s linear}
 .sound[aria-pressed=false].met{background:#191c15;color:#f3f3ea;box-shadow:inset 0 0 0 1.5px rgba(243,243,234,.5)}
 html:not(.js) .sound{display:none}
 @media (max-width:760px){.sound{top:36%;height:44px}.sound.met{width:44px}}
+
+/* ---------- magic: a name made of sparks ---------- */
+.magic{position:relative;height:100vh;height:100svh;min-height:560px;overflow:hidden;background:#000;--surface:#000}
+.magic canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.magic h2{position:absolute;left:0;right:0;top:88px;padding:0 var(--pad);text-align:center;font-size:clamp(30px,3.6vw,54px)}
+.magic form{position:absolute;left:50%;bottom:48px;transform:translateX(-50%);width:min(680px,calc(100% - 2*var(--pad)));display:flex;gap:8px;padding:8px;border-radius:999px;background:#191c15;box-shadow:inset 0 0 0 1.5px rgba(243,243,234,.4)}
+.magic form:focus-within{box-shadow:inset 0 0 0 2.5px #c8f31d}
+.magic input{flex:1;min-width:0;border:0;outline:0;background:none;padding:0 22px;color:#f3f3ea;font:inherit;font-size:19px}
+.magic input::placeholder{color:#b8b9ab}
+.magic form .btn{border-radius:999px;max-width:55%}
+.magic form .tile{border-radius:50%;flex:none}
+.magic form .roll{overflow:hidden}.magic form .roll>span{white-space:nowrap}
+@media (max-width:760px){.magic h2{top:76px}.magic form{bottom:84px}.magic input{font-size:16px;padding:0 14px}}

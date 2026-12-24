@@ -422,6 +422,12 @@ td.no{color:var(--subtle)}
   </div>
 </section>
 
+<section class="magic" id="magic" data-sec aria-labelledby="magicH">
+  <canvas aria-hidden="true"></canvas>
+  <h2 class="impact" id="magicH">Now put your name on it.</h2>
+  <form id="bizForm"><label class="sr" for="biz">Your business name</label><input id="biz" maxlength="28" autocomplete="organization" placeholder="Type your business name"><a class="btn" id="bizGo" href="mailto:sameershourya22@gmail.com?subject=Let%E2%80%99s%20build%20my%20site"><span class="roll"><span id="bizT" data-t="Build my site">Build my site</span></span><span class="tile"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></span></a></form>
+</section>
+
 <section class="field" data-sec aria-labelledby="fieldH">
   <h2 class="impact" id="fieldH" aria-label="Full send. Let's build it."><span id="fieldTrack" style="display:inline-block">Full send · Let's build it · Full send · Let's build it</span></h2>
   <div class="wrap">
@@ -701,7 +707,7 @@ td.no{color:var(--subtle)}
   var mcta = $('mcta'), plansSec = $('plans');
   window.addEventListener('scroll', function () {
     var half = window.innerHeight / 2, over = function (el) { var r = el.getBoundingClientRect(); return r.top < half * 2 && r.bottom > 0; };
-    mcta.classList.toggle('show', $('stmt').getBoundingClientRect().top < half && !over(plansSec) && !over($('ask')) && !over(document.querySelector('.foot')));
+    mcta.classList.toggle('show', $('stmt').getBoundingClientRect().top < half && !over(plansSec) && !over($('ask')) && !over($('magic')) && !over(document.querySelector('.foot')));
   }, { passive: true });
   if (!reduce && matchMedia('(pointer:fine)').matches) {
     var cur = $('cur'), cx = 0, cy = 0, tx = 0, ty = 0;
@@ -746,6 +752,7 @@ td.no{color:var(--subtle)}
 <script src="js/reel.js"></script>
 <script src="js/letters.js"></script>
 <script src="js/assistant.js"></script>
+<script src="js/sparks.js"></script>
 <script src="js/finder.js"></script>
 <script src="js/pills.js"></script>
 <script src="js/peek.js"></script>

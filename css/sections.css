@@ -120,3 +120,20 @@ html:not(.js) .reel,html:not(.js) .dock{display:none}
 /* ---------- pointer: a lime dot, and a ring over anything you can press ---------- */
 .cur{mix-blend-mode:normal;box-shadow:0 0 0 1.5px #191c15;transition:width .5s var(--ease),height .5s var(--ease),margin .5s var(--ease),background .3s,opacity .3s}
 .cur.big{background:transparent;box-shadow:inset 0 0 0 2px #c8f31d,0 0 0 1.5px #191c15}
+
+/* ---------- liquid glass and the page's changing colour ---------- */
+@property --volt{syntax:'<color>';inherits:true;initial-value:#c8f31d}
+html{transition:--volt .7s linear}
+.glass{position:absolute;inset:0;width:100%;height:100%}
+.liquid .oval{background:transparent}
+.liquid .shot{visibility:hidden!important}
+.brand b,.live i{color:var(--volt)}.live i{background:var(--volt)}
+.cur{background:var(--volt)}.cur.big{box-shadow:inset 0 0 0 2px var(--volt),0 0 0 1.5px #191c15}
+.field{background:var(--band,#c8f31d);transition:background .9s var(--ease)}
+.field .acts{display:flex;gap:10px;flex-wrap:wrap}
+.pit{overflow:visible;z-index:2}
+.pit span{color:var(--band,#c8f31d);transition:color .9s var(--ease)}
+.pit span.pale{color:#191c15}
+.field .send{background:#f3f3ea;color:#191c15}
+.field .send .tile svg{transform:rotate(-45deg)}
+.field .send:hover .tile svg{transform:rotate(-45deg) translateX(3px)}

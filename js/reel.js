@@ -1,21 +1,34 @@
-/* The pill in the headline is a window. Scrolling opens it to full screen, then each site opens out of the last. */
+/* The pill in the headline is a window. Scrolling opens it to full screen, then each site opens out of the last,
+   and the page takes on that site's colour. Clicking the first screen puts the next site in the pill. */
 (function () {
   var root = document.documentElement, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var hero = document.querySelector('.hero'), stage = hero.querySelector('.hero-in'), oval = document.getElementById('oval');
-  var reel = document.getElementById('reel'), shots = [].slice.call(reel.children), dock = document.getElementById('dock');
-  var names = dock.querySelector('.names'), strip = names.firstElementChild, labels = [].slice.call(strip.children);
-  var START = 1.2, small = matchMedia('(max-width:760px)'), step, last = -1, intro = 0;
+  var reel = document.getElementById('reel'), shots = [].slice.call(reel.querySelectorAll('.shot')), dock = document.getElementById('dock');
+  var names = dock.querySelector('.names'), strip = names.firstElementChild, labels = [].slice.call(strip.children), n = shots.length;
+  var START = 1.2, small = matchMedia('(max-width:760px)'), step, last = -1, intro = 0, first = 0, colour = '', rim = [200, 243, 29];
+  var wave = 0, time = 0, running = false, before = 0, lastS = 0, drop = { x: 0, y: 0, tx: 0, ty: 0, r: 0, goal: 0 };
 
   function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function ease(t) { return t * t * (3 - 2 * t); }
   function mix(a, b, t) { return a + (b - a) * t; }
-  function size() {
-    step = small.matches ? .7 : .85;
-    hero.style.setProperty('--reel', reduce ? 1 : (1 + START + step * (shots.length - 1) + .35).toFixed(2));
-    last = -1; draw();
+  function site(slot) { return (slot + first) % n; }
+  function hex(c) { return [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }); }
+
+  var canvas = document.createElement('canvas'); canvas.className = 'glass';
+  var liquid = reduce ? null : window.Liquid(canvas, shots.map(function (s) { return s.querySelector('img'); }));
+  if (liquid) {
+    reel.append(canvas); root.classList.add('liquid');
+    canvas.addEventListener('webglcontextlost', function () { liquid = null; canvas.remove(); root.classList.remove('liquid'); draw(); });
   }
 
-  /* Show shot i through a rounded window at x, y, w, h; the picture always fills the window. */
+  function size() {
+    step = small.matches ? .6 : .68;
+    hero.style.setProperty('--reel', reduce ? 1 : (1 + START + step * (n - 1) + .35).toFixed(2));
+    last = -1; draw();
+  }
+  function paint(c) { if (c !== colour) { colour = c; root.style.setProperty('--volt', c); } }
+
+  /* Without WebGL: show a shot through a plain rounded window. */
   function look(i, x, y, w, h, r, zoom, W, H) {
     var s = shots[i], img = s.querySelector('img');
     s.style.visibility = 'visible';
@@ -25,40 +38,73 @@
 
   function draw() {
     var W = stage.clientWidth, H = stage.clientHeight, box = stage.getBoundingClientRect();
-    var s = reduce ? 0 : Math.max(0, -hero.getBoundingClientRect().top / H), end = START + step * (shots.length - 1) + .35;
-    if (s > end + 1) return;
+    var s = reduce ? 0 : Math.max(0, -hero.getBoundingClientRect().top / H), end = START + step * (n - 1) + .35;
+    if (Math.abs(s - lastS) > .0005) { wave = Math.min(1, wave + Math.abs(s - lastS) * 1.6); wake(); }
+    lastS = s;
+    if (s > end + 1) { paint('#c8f31d'); root.classList.remove('in-reel'); dock.classList.remove('on'); return; }
     var opened = shots.map(function (_, i) {
-      return i ? ease(clamp((s - START - (i - 1) * step) / (step * .78))) : ease(clamp((s - .06) / .9));
+      return i ? ease(clamp((s - START - (i - 1) * step) / (step * .8))) : ease(clamp((s - .06) / .9));
     });
     if (!reduce) oval.style.setProperty('--ow', (small.matches ? .92 : 1.4) + opened[0] * (small.matches ? .1 : .8) + 'em');
-    var o = oval.getBoundingClientRect(), rim = Math.max(3, o.height * .05), top = 0;
-    opened.forEach(function (k, i) { if (k > .5) top = i; });
+    var o = oval.getBoundingClientRect(), edge = liquid ? 0 : Math.max(3, o.height * .05), top = 0, front = 0;
+    opened.forEach(function (k, i) { if (k > .5) top = i; if (k > 0) front = i; });
 
-    shots.forEach(function (shot, i) {
-      var k = opened[i];
-      if ((i && k <= 0) || opened[i + 1] >= 1) { shot.style.visibility = 'hidden'; return; }
-      var zoom = 1 + .14 * (opened[i + 1] || 0);
-      if (i) {
-        var w = W * k, h = H * Math.pow(k, 1.7);
-        look(i, (W - w) / 2, (H - h) / 2, w, h, h / 2 * (1 - Math.pow(k, 5)), zoom, W, H);
-      } else {
-        var ow = (o.width - rim * 2) * intro, oh = o.height - rim * 2, ox = o.left - box.left + rim, oy = o.top - box.top + rim;
-        var ww = mix(ow, W, k), hh = mix(oh, H, k);
-        look(0, mix(ox, 0, k), mix(oy, 0, k), ww, hh, hh / 2 * (1 - Math.pow(k, 5)), zoom, W, H);
-      }
+    function windowOf(i) {
+      var k = opened[i], w, h;
+      if (i) { w = W * k; h = H * Math.pow(k, 1.7); return [(W - w) / 2, (H - h) / 2, w, h, h / 2 * (1 - Math.pow(k, 5))]; }
+      w = mix((o.width - edge * 2) * intro, W, k); h = mix(o.height - edge * 2, H, k);
+      return [mix(o.left - box.left + edge, 0, k), mix(o.top - box.top + edge, 0, k), w, h, h / 2 * (1 - Math.pow(k, 5))];
+    }
+    var goal = s < .06 && !first ? [200, 243, 29] : hex(shots[site(front)].dataset.colour);
+    if (liquid) {
+      rim = rim.map(function (v, i) { return mix(v, goal[i], .12); });
+      if (rim.some(function (v, i) { return Math.abs(v - goal[i]) > 2; })) wake();
+      var b = windowOf(front);
+      liquid({ W: W, H: H, a: front ? site(front - 1) : -1, b: site(front), x: b[0], y: b[1], w: Math.max(1, b[2]), h: Math.max(1, b[3]), r: b[4], open: opened[front],
+        zoomA: 1 + .16 * opened[front], dx: drop.x, dy: drop.y, dr: drop.r * intro, wave: wave, time: time, rim: rim });
+    } else shots.forEach(function (shot, i) {
+      if ((i && opened[i] <= 0) || opened[i + 1] >= 1) { shot.style.visibility = 'hidden'; return; }
+      var c = windowOf(i); look(i, c[0], c[1], c[2], c[3], c[4], 1 + .14 * (opened[i + 1] || 0), W, H);
     });
 
-    var inside = s > .62 && s < end + .25;
-    root.classList.toggle('in-reel', inside);
+    root.classList.toggle('in-reel', s > .62 && s < end + .25);
     dock.classList.toggle('on', s > .8 && s < end + .1);
-    if (top !== last) {
-      last = top;
-      strip.style.transform = 'translateY(' + -top * 36 + 'px)';
-      names.style.width = labels[top].offsetWidth + 'px';
-      dock.href = shots[top].dataset.url;
-      dock.setAttribute('aria-label', 'Open ' + labels[top].textContent + ' in a new tab');
+    paint(s < end + .1 && (s > .3 || first) ? shots[site(top)].dataset.colour : '#c8f31d');
+    var now = site(top);
+    if (now !== last) {
+      last = now;
+      strip.style.transform = 'translateY(' + -now * 36 + 'px)';
+      names.style.width = labels[now].offsetWidth + 'px';
+      dock.href = shots[now].dataset.url;
+      dock.setAttribute('aria-label', 'Open ' + labels[now].textContent + ' in a new tab');
     }
   }
+
+  /* Runs only while something is still moving, then rests. */
+  function wake() { if (liquid && !running) { running = true; before = 0; requestAnimationFrame(frame); } }
+  function frame(t) {
+    var dt = before ? Math.min(50, t - before) / 16.7 : 1; before = t;
+    if (lastS > .3) drop.goal = 0;
+    var px = drop.x, py = drop.y;
+    drop.x += (drop.tx - drop.x) * (1 - Math.pow(.84, dt)); drop.y += (drop.ty - drop.y) * (1 - Math.pow(.84, dt)); drop.r += (drop.goal - drop.r) * (1 - Math.pow(.9, dt));
+    wave = Math.min(1, wave * Math.pow(.955, dt) + Math.hypot(drop.x - px, drop.y - py) * .0012 * (drop.r > 2 ? 1 : 0)); time += .0167 * dt;
+    running = wave > .012 || Math.abs(drop.goal - drop.r) > .4 || Math.hypot(drop.tx - drop.x, drop.ty - drop.y) > .4;
+    draw();
+    if (running) requestAnimationFrame(frame); else { wave = 0; draw(); }
+  }
+
+  if (liquid && matchMedia('(pointer:fine)').matches) {
+    stage.addEventListener('pointermove', function (e) {
+      var b = stage.getBoundingClientRect(); drop.tx = e.clientX - b.left; drop.ty = e.clientY - b.top;
+      if (drop.r < 1) { drop.x = drop.tx; drop.y = drop.ty; }
+      drop.goal = lastS < .3 && !e.target.closest('a,button') ? Math.min(120, b.height * .115) : 0; wake();
+    }, { passive: true });
+    stage.addEventListener('pointerleave', function () { drop.goal = 0; wake(); });
+  }
+  if (liquid) stage.addEventListener('click', function (e) {
+    if (lastS > .3 || e.target.closest('a,button')) return;
+    first = (first + 1) % n; wave = 1; drop.r *= .4; draw(); wake();
+  });
 
   window.addEventListener('scroll', draw, { passive: true });
   window.addEventListener('resize', size);
@@ -72,6 +118,7 @@
     var open = function () {
       reel.classList.add('on');
       if (reduce) { intro = 1; draw(); return; }
+      wave = 1; wake();
       var t0 = performance.now();
       (function f(now) {
         intro = 1 - Math.pow(1 - clamp((now - t0) / 1100), 4); draw();

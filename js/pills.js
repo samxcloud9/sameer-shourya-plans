@@ -1,5 +1,10 @@
 /* What you get, as pills that drop into the lime band. Drag and throw them; on a phone, tap to flick. */
 (function () {
+  var COLOURS = ['#ff9b54', '#9fd3e6', '#ff8fab', '#ffc531', '#c8f31d'], band = document.querySelector('.field'), blasts = 0, launch = null;
+  document.getElementById('send').addEventListener('click', function () {
+    band.style.setProperty('--band', COLOURS[blasts++ % COLOURS.length]);
+    if (launch) launch();
+  });
   var pit = document.getElementById('pit'), pills = [].slice.call(pit.children);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { pit.classList.add('rest'); return; }
   var seen = new IntersectionObserver(function (es) {
@@ -54,6 +59,15 @@
         M.Body.setVelocity(bodies[i], { x: (i % 2 ? 1 : -1) * 5, y: -15 }); M.Body.setAngularVelocity(bodies[i], (i % 2 ? 1 : -1) * .12);
       });
     });
+
+    launch = function () {
+      wake();
+      bodies.forEach(function (b, i) {
+        var side = b.position.x / W - .5;
+        M.Body.setVelocity(b, { x: side * 16 + ((i * 7) % 5 - 2) * 2, y: -(H < 400 ? 21 : 25) - (i * 5) % 9 });
+        M.Body.setAngularVelocity(b, ((i * 3) % 7 - 3) * .07);
+      });
+    };
 
     new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible) { before = 0; requestAnimationFrame(frame); } }).observe(pit);
     function frame(now) {

@@ -1,6 +1,6 @@
-/* Big letters thin out under the pointer, like a finger pressed into clay. */
+/* Big letters thin out under the pointer, hop, and ring like strings when sound is on. */
 (function () {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !matchMedia('(pointer:fine)').matches) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   function split(node, out) {
     [].slice.call(node.childNodes).forEach(function (n) {
@@ -26,6 +26,10 @@
       var b = text.getBoundingClientRect(), reach = parseFloat(getComputedStyle(text).fontSize) * 1.5, moving = false;
       letters.forEach(function (l, i) {
         var d = Math.hypot(b.left + rest[i][0] - px, b.top + rest[i][1] - py), near = over && active() ? Math.max(0, 1 - d / reach) : 0;
+        if (near > .62 && !l.rung) {
+          l.rung = true; if (window.Sound) Sound.letter(i);
+          l.el.animate([{ transform: 'none' }, { transform: 'translateY(-.09em)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.19,1,.22,1)' });
+        } else if (near < .5) l.rung = false;
         var goal = 800 - 560 * near * near * (3 - 2 * near), gap = goal - l.now;
         if (Math.abs(gap) > 1) { l.now += gap * .14; l.el.style.fontWeight = Math.round(l.now); moving = true; }
       });

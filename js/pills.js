@@ -60,7 +60,15 @@
       });
     });
 
+    M.Events.on(engine, 'collisionStart', function (e) {
+      if (!window.Sound) return;
+      e.pairs.forEach(function (p) {
+        var speed = Math.hypot(p.bodyA.velocity.x - p.bodyB.velocity.x, p.bodyA.velocity.y - p.bodyB.velocity.y), b = p.bodyA.isStatic ? p.bodyB : p.bodyA;
+        if (speed > 1.6) Sound.knock(speed, pills[bodies.indexOf(b.parent)].offsetWidth);
+      });
+    });
     launch = function () {
+      if (window.Sound) Sound.boom();
       wake();
       bodies.forEach(function (b, i) {
         var side = b.position.x / W - .5;

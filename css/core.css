@@ -1,0 +1,92 @@
+/* The ship's materials: void, living metal, light. Everything pressable is a lens; every line is a seam that tapers to nothing. */
+@font-face{font-family:Xeno;src:url(../fonts/xeno.woff2) format('woff2');font-display:block}
+@property --world{syntax:'<color>';inherits:true;initial-value:#eef3ec}
+:root{
+  --light:#eef3ec; --dim:#aab1a9; --faint:#7b837b;
+  --film:#ffcf8a,#ff8fb8,#b58cff,#6fc3ff,#8dffd0,#ffe9a0;
+  --arrive:cubic-bezier(.16,1,.3,1); --pass:cubic-bezier(.7,0,.2,1);
+  --voice:'Unbounded',system-ui,sans-serif; --text:'Mona Sans',system-ui,sans-serif;
+  --pad:clamp(20px,4.4vw,72px);
+  --lens:radial-gradient(ellipse 57.74% 100% at 50% 100%,#000 calc(100% - 1px),#0000),radial-gradient(ellipse 57.74% 100% at 50% 0,#000 calc(100% - 1px),#0000);
+  --taper:radial-gradient(ellipse 50% 50%,#000 60%,#0000);
+}
+*{box-sizing:border-box}
+html{background:#000;-webkit-text-size-adjust:100%;transition:--world .8s linear;scrollbar-width:thin;scrollbar-color:#3a403a #000}
+html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!important}
+body{margin:0;color:var(--light);font:400 17px/1.6 var(--text);overflow-x:clip}
+a,button{color:inherit}button{font:inherit}
+::selection{background:var(--light);color:#000}
+:focus-visible{outline:2px solid var(--light);outline-offset:6px}
+#craft{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:0;pointer-events:none}
+main{position:relative;z-index:1}
+section{position:relative}
+.wrap{width:100%;max-width:1600px;margin:0 auto;padding:0 var(--pad)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.voice{font-family:var(--voice);font-weight:200;line-height:1.04;letter-spacing:-.04em;margin:0;text-wrap:balance}
+.xeno{font-family:Xeno,var(--voice);font-weight:400;letter-spacing:.05em}
+.seat{display:block;pointer-events:none}
+
+/* a lens: white light cut in the hull, with the light splitting at its rim. Only transforms move, so it never stutters. */
+.lens,.chip{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;min-height:66px;padding:0 3.5em;border:0;background:none;color:#000;font:500 16px/1 var(--text);text-decoration:none;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lens::before,.lens::after,.chip::before,.chip::after{content:"";position:absolute;-webkit-mask:var(--lens);mask:var(--lens);-webkit-mask-composite:source-in;mask-composite:intersect;transition:transform .8s var(--arrive),background-color .5s}
+.lens::before,.chip::before{inset:0;z-index:-1;background:var(--light)}
+.lens::after,.chip::after{inset:-3px -9px;z-index:-2;background:linear-gradient(90deg,var(--film))}
+.lens:hover::before,.chip:hover::before{transform:scale(1.02,1.14)}.lens:hover::after,.chip:hover::after{transform:scale(1.1,1.24)}
+.lens:active::before,.chip:active::before{transform:scale(1,.6);transition-duration:.15s}
+.lens.dark,.chip{color:var(--light)}.lens.dark::before,.chip::before{background:#000}
+.chip:hover,.chip.main{color:#000}.chip:hover::before,.chip.main::before{background:var(--light)}
+.lens.small,.chip{min-height:52px;padding:0 2.9em;font-size:15px}
+.lens:focus-visible,.chip:focus-visible{outline-offset:8px;border-radius:50%}
+/* a choice: the light slides under the one you pick */
+.seg{position:relative;display:inline-flex}
+.seg button{position:relative;min-height:52px;padding:0 2.3em;border:0;background:none;color:var(--dim);font:500 16px/1 var(--text);cursor:pointer;transition:color .5s}
+.seg button:hover{color:var(--light)}.seg button[aria-selected=true]{color:#000}
+.seg .ind{position:absolute;left:0;top:0;height:100%;background:var(--light);-webkit-mask:var(--lens);mask:var(--lens);-webkit-mask-composite:source-in;mask-composite:intersect;transition:transform .9s var(--arrive),width .9s var(--arrive)}
+input{color:inherit;font:inherit;background:none;border:0;outline-offset:2px}
+input::placeholder{color:var(--faint)}
+/* a seam: a line of light that tapers to nothing */
+.slit{position:relative;background:none;border:0;padding:0;text-decoration:none;cursor:pointer}
+.slit::after{content:"";position:absolute;left:-6%;right:-6%;bottom:-7px;height:3px;background:var(--light);-webkit-mask:var(--taper);mask:var(--taper);transform:scaleX(0);transition:transform .8s var(--arrive)}
+.slit:hover::after,.slit:focus-visible::after{transform:none}
+
+/* ---------- plain bones, so every part of the page stands before its team arrives ---------- */
+.nav{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:18px var(--pad);transition:transform .9s var(--pass)}
+.nav.hide{transform:translateY(-110%)}
+.brand{font-size:19px;font-weight:300;text-decoration:none}
+.navlinks{display:flex;align-items:center;gap:34px}
+.rail,.cur,.reel,.dock{visibility:hidden}
+.reel{position:absolute;inset:0;pointer-events:none}.shot{position:absolute;inset:0;overflow:hidden}.shot img{width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.loader{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#000;font-size:44px;transition:opacity 1s}.loaded .loader{opacity:0;pointer-events:none}
+html:not(.js) .loader{display:none}
+.js .hero{height:calc(100vh*var(--reel,1))}
+.hero-in{position:sticky;top:0;height:100vh;height:100svh;min-height:560px;overflow:hidden}
+#heroText{position:absolute;inset:auto 0 0;padding-bottom:clamp(28px,5.5vh,60px);text-align:center}
+h1{font-size:min(7.9vw,14.5vh)}.row{display:block;white-space:nowrap}
+.hero-foot{display:flex;align-items:center;justify-content:space-between;gap:32px;margin-top:clamp(20px,4.5vh,48px);text-align:left}
+.lede{max-width:440px;margin:0}.acts{display:flex;gap:26px;flex-wrap:wrap}.live{margin:0}
+.dock{position:absolute;left:var(--pad);right:var(--pad);bottom:34px;display:flex;align-items:center;gap:36px}
+.statement{height:240vh}.statement-in{position:sticky;top:0;height:100vh;height:100svh;display:flex;flex-direction:column;justify-content:center}
+.statement .seat{position:absolute;left:50%;top:9%;width:200px;height:120px;margin-left:-100px}
+#stmt{font-size:min(4.7vw,8.4vh);line-height:1.16;text-align:center}
+.ask{padding:16vh 0}.ask .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px 7vw}
+h2{font-size:min(6.6vw,104px)}.being,.ask-being .seat{height:420px}
+.log{height:min(560px,62vh);overflow-y:auto}.askform{display:flex}.slip{grid-column:1/-1}
+.plans,.compare,.work,.info{padding:14vh 0}
+.stage{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr) minmax(0,5fr);gap:32px;align-items:center}.stage .seat{height:420px}
+.cmp{display:grid;grid-template-rows:0fr;transition:grid-template-rows 1.1s var(--pass)}.cmp.open{grid-template-rows:1fr}.cmp>div{overflow:hidden;min-height:0}.tbox{overflow-x:auto}
+.name{height:100vh;height:100svh;min-height:560px;overflow:hidden}.name canvas{position:absolute;inset:0;width:100%;height:100%}
+.name .seat{position:absolute;left:50%;top:13%;width:180px;height:100px;margin-left:-90px}
+.name h2{position:absolute;left:0;right:0;top:92px;text-align:center;font-size:min(3.4vw,44px)}
+#bizForm{position:absolute;left:50%;bottom:7vh;transform:translateX(-50%);display:flex;width:min(720px,calc(100% - 40px))}#biz{flex:1;min-width:0}
+.launch{min-height:130vh;overflow:hidden}.orrery{position:absolute;inset:0}.orrery .seat{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px}
+.idx,.info ul,.info ol,.feats{list-style:none;margin:0;padding:0}.idx .thumb{display:none}.idx a{display:flex;justify-content:space-between;align-items:center;padding:22px 0;text-decoration:none}.idx .t{font-size:min(5vw,76px)}
+.grid{display:grid;grid-template-columns:7fr 5fr;gap:7vw}.foot{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.mark{display:flex;align-items:baseline;white-space:nowrap;line-height:1}.mark .dot{width:.26em;height:.26em;margin:0 .05em}
+.sound{position:fixed;right:18px;bottom:18px;z-index:55;background:none;border:0;cursor:pointer}.mcta{display:none}
+@media (max-width:900px){
+  .half{display:block}h1{font-size:min(15.2vw,11.4vh)}h2{font-size:10.6vw}
+  .navlinks .slit{display:none}.hero-foot{flex-direction:column;align-items:center;text-align:center;gap:18px}
+  .ask .wrap,.stage,.grid{grid-template-columns:minmax(0,1fr)}.ask-being .seat,.stage .seat{height:260px}
+  #stmt{font-size:7.4vw}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}.js .hero{height:auto}.statement{height:auto}.statement-in{position:relative}}

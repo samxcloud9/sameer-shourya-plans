@@ -32,7 +32,7 @@
     if (cls === 'bot wait') { p.setAttribute('aria-hidden', 'true'); p.innerHTML = '<i></i><i></i><i></i>'; }
     else if (swarm && cls === 'bot') p.dataset.ms = Swarm.write(p, text);       // the swarm writes it (swarm.js)
     else p.textContent = text;
-    log.append(p); log.scrollTo({ top: log.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
+    log.append(p); size(); log.scrollTo({ top: log.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
     return p;
   }
   function set(id, value) {
@@ -62,6 +62,18 @@
       });
     });
   }
+  /* The wheel and the finger move the page, also over the chat. The chat scrolls by itself only when there is more of it than fits, and
+     with the wheel only when the page stood still before: whoever is just passing through never gets caught in it. */
+  var calm = 0, turned = 0, mine = false;
+  new ResizeObserver(size).observe(log);
+  function size() { log.classList.toggle('long', log.scrollHeight > log.clientHeight + 4); }
+  if (window.Tick) Tick.add(function (dt) { calm = Math.abs(Tick.vy) < 4 ? calm + dt : 0; }, 9);
+  log.addEventListener('wheel', function (e) {
+    var now = performance.now(), room = e.deltaY > 0 ? log.scrollHeight - log.clientHeight - log.scrollTop > 2 : log.scrollTop > 2;
+    if (now - turned > 220) mine = calm > .3;
+    turned = now; mine = mine && room && !e.ctrlKey; log.toggleAttribute('data-lenis-prevent', mine);
+  }, { passive: true, capture: true });
+
   $('chips').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) ask(b.textContent); });
   form.addEventListener('submit', function (e) { e.preventDefault(); var v = input.value.trim(); if (v) { input.value = ''; ask(v); } });
 })();

@@ -27,7 +27,8 @@ html:not(.js) .reel,html:not(.js) .dock{display:none}
 .ask .head{margin-bottom:48px}
 .ask .intro{margin:8px 0 0;max-width:560px;font-size:19px;color:var(--muted)}
 .askgrid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:20px 72px;align-items:end}
-.log{height:min(520px,62vh);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding:0 8px 24px 0;scrollbar-width:none}
+.log{height:min(520px,62vh);overflow-y:hidden;display:flex;flex-direction:column;gap:12px;padding:0 8px 24px 0;scrollbar-width:none}
+.log.long{overflow-y:auto}
 .log::-webkit-scrollbar{display:none}
 .log>:first-child{margin-top:auto}
 .msg{max-width:min(560px,88%);padding:16px 24px;border-radius:30px;font-size:19px;line-height:1.42;margin:0;transform-origin:0 100%;animation:msg .6s var(--snap) both}

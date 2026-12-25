@@ -11,25 +11,23 @@
   /* Every body is a tapered limb, or a ball when both ends meet. mat: two radii, how readily it melts, and how high it floats, plus
      a hundred for every eighth it is molten. Below zero it is metal that belongs to the page, there to be melted into but not painted. */
   var u = M.program(gl, `precision highp float;
-    uniform vec4 seg[${NEAR}], mat[${NEAR}], box, hoop; uniform vec2 org; uniform vec3 air, lead, dusk; uniform float H, dpr, time, wob, tint; uniform int count;
+    uniform vec4 seg[${NEAR}], mat[${NEAR}], box, hoop; uniform vec2 org, res; uniform vec3 air, lead, dusk; uniform float H, dpr, time, wob, tint; uniform int count; uniform sampler2D shade;
     ${M.GL}
     void main() {
       vec2 p = org + vec2(gl_FragCoord.x, H - gl_FragCoord.y) / dpr, g = vec2(0.);
       vec2 q = p + wob * vec2(sin(p.y * .13 + time * 3.1) + .5 * sin(p.y * .21 - time * 4.3), sin(p.x * .14 - time * 2.7) + .5 * sin(p.x * .23 + time * 3.9)), dome = vec2(0.);
-      float sum = 0., sk = 0., own = 0., hot = 0., clear = 1., a = 0.; vec3 c = vec3(0.);
+      float sum = 0., sk = 0., own = 0., hot = 0., a = 0.; vec3 c = vec3(0.);
       for (int i = 0; i < ${NEAR}; i++) {
         if (i >= count) break;
-        vec4 s = seg[i], m = mat[i]; vec2 e = s.zw - s.xy, v = q - s.xy; float L = dot(e, e) + 1e-4, h = clamp(dot(v, e) / L, 0., 1.), r = mix(m.x, m.y, h), mine = step(0., m.w), heat = floor(m.w * .01), up = m.w - heat * 100.;
+        vec4 s = seg[i], m = mat[i]; vec2 e = s.zw - s.xy, v = q - s.xy; float L = dot(e, e) + 1e-4, h = clamp(dot(v, e) / L, 0., 1.), r = mix(m.x, m.y, h), mine = step(0., m.w), heat = floor(m.w * .01);
         v -= e * h; float l = sqrt(dot(v, v) + .03 * r * r + 1e-6), w = exp(-clamp((l - r) / m.z, -30., 30.));
         sum += w; g += w * v / l; dome += w * v; sk += w * m.z; own += w * mine; hot += w * (m.w < -1.5 ? 1. : mine * heat * .125);
-        if (mine > .5) { v = p - up * FALL - s.xy; h = clamp(dot(v, e) / L, 0., 1.); clear *= 1. - .52 / (1. + .012 * up) * soft(length(v - e * h) - mix(m.x, m.y, h), .9 + .25 * up); }
       }
       if (hoop.y > .2) {
         vec2 b = q - box.xy, z = abs(b) - box.zw + hoop.x, o = max(z, 0.); float l = length(o), w;
         vec2 v = l > .001 ? sign(b) * o / l : z.x > z.y ? vec2(sign(b.x), 0.) : vec2(0., sign(b.y));
         l += min(max(z.x, z.y), 0.) - hoop.x; w = exp(-clamp((abs(l) - hoop.y) / hoop.z, -30., 30.));
         sum += w; g += w * v * sign(l); dome += w * v * l; sk += w * hoop.z; own += w; hot += w * tint;
-        z = abs(p - hoop.w * FALL - box.xy) - box.zw + hoop.x; l = length(max(z, 0.)) + min(max(z.x, z.y), 0.) - hoop.x; clear *= 1. - .45 * soft(abs(l) - hoop.y, .9 + .25 * hoop.w);
       }
       if (sum > 1e-9) {
         float d = -sk / sum * log(sum); a = clamp(.5 - d * dpr, 0., 1.) * smoothstep(.12, .55, own / sum);
@@ -37,15 +35,29 @@
         dome /= sum; float v = length(dome), l = v / (v + max(-d, 0.) + 1e-4);
         if (a > 0.) { vec2 n = mix(dome / max(v, 1e-4), g / max(length(g), 1e-5), smoothstep(.6, 1., l)); c = skin(n / max(length(n), 1e-4), l, p, air, lead, hot / sum, time); }
       }
-      float dark = (1. - clear) * (1. - a); if (a + dark < .004) discard;
+      float dark = a < .999 ? texture2D(shade, gl_FragCoord.xy / res).a * (1. - a) : 0.; if (a + dark < .004) discard;
       gl_FragColor = vec4(c * a + dusk * dark, a + dark);
     }`);
-  if (!u) return;
+  /* Shadows are soft, so half the resolution shows them just as well at a quarter of the work: they are gathered on a small sheet first */
+  var dim = u && M.program(gl, `precision highp float;
+    uniform vec4 seg[${NEAR}], mat[${NEAR}], box, hoop; uniform vec2 org, res, size; uniform int count;
+    ${M.GL}
+    void main() {
+      vec2 p = org + vec2(gl_FragCoord.x / res.x, 1. - gl_FragCoord.y / res.y) * size; float clear = 1.;
+      for (int i = 0; i < ${NEAR}; i++) {
+        if (i >= count) break;
+        vec4 s = seg[i], m = mat[i]; vec2 e = s.zw - s.xy, v; float up = m.w - floor(m.w * .01) * 100., h; v = p - up * FALL - s.xy; h = clamp(dot(v, e) / (dot(e, e) + 1e-4), 0., 1.);
+        clear *= 1. - .52 / (1. + .012 * up) * soft(length(v - e * h) - mix(m.x, m.y, h), .9 + .25 * up);
+      }
+      if (hoop.y > .2) { vec2 z = abs(p - hoop.w * FALL - box.xy) - box.zw + hoop.x; float l = length(max(z, 0.)) + min(max(z.x, z.y), 0.) - hoop.x; clear *= 1. - .45 * soft(abs(l) - hoop.y, .9 + .25 * hoop.w); }
+      gl_FragColor = vec4(1. - clear);
+    }`), cast = dim && M.program(gl, `precision mediump float; uniform sampler2D shade; uniform vec2 res; uniform vec3 dusk; void main() { float d = texture2D(shade, gl_FragCoord.xy / res).a; gl_FragColor = vec4(dusk * d, d); }`);
+  if (!cast) return;
   cv.className = 'sheet'; if (touch || still) cv.style.zIndex = 40;             // no pointer here, so it stays under the bar and the buttons
   cv.setAttribute('aria-hidden', 'true'); cv.style.position = still ? 'absolute' : 'fixed'; document.body.append(cv);
 
   /* ---------- the sheet ---------- */
-  var seg = new Float32Array(MAX * 4), mat = new Float32Array(MAX * 4), up = new Float32Array(MAX), n = 0, see = new Float32Array(MAX * 4), far = new Float32Array(MAX * 4), ts = new Float32Array(NEAR * 4), tm = new Float32Array(NEAR * 4), sv = [], mv = [], i;
+  var seg = new Float32Array(MAX * 4), mat = new Float32Array(MAX * 4), up = new Float32Array(MAX), n = 0, see = new Float32Array(MAX * 4), far = new Float32Array(MAX * 4), low = new Float32Array(MAX * 4), ts = new Float32Array(NEAR * 4), tm = new Float32Array(NEAR * 4), sv = [], mv = [], i;
   for (i = 0; i <= NEAR; i++) { sv.push(ts.subarray(0, i * 4)); mv.push(tm.subarray(0, i * 4)); }
   var S = { x: 0, y: 0, w: 0, h: 0, on: false, loose: 0 }, LEAD = M.hex(getComputedStyle(root).getPropertyValue('--lead')), air = [.1, .14, .6], lost = false, dpr = 1;
   var ring = { on: false, x: 0, y: 0, w: 0, h: 0, r: 0, t: 0, k: 2.4, lift: 4 }, wob = .25, tint = 0;
@@ -55,7 +67,7 @@
     mat[i + 3] = lift < 0 ? lift : Math.min(99, lift) + 100 * Math.round(8 * (heat || 0));
   }
   function ball(x, y, r, k, lift, heat) { limb(x, y, x, y, r, r, k, lift, heat); }
-  function fine() { var one = window.devicePixelRatio || 1; return Math.min(2.25, one < 1.6 ? one * 1.5 : one); }      // small things deserve a finer grid than the screen's own
+  function fine() { var one = window.devicePixelRatio || 1; return Math.min(1.8 + .45 * T.extra, one < 1.6 ? one * (1 + .5 * T.extra) : one); }      // small things deserve a finer grid than the screen's own
   function sheet(a, b, c, d) {                                              // makes room for a..c by b..d, in steps, so it is rarely resized
     var w = c - a, h = d - b, big = S.w > w * 2 + 192 || S.h > h * 2 + 192; S.loose = big ? S.loose + 1 : 0;
     if (w > S.w || h > S.h || S.loose > 420 || S.dpr !== dpr) {
@@ -69,39 +81,59 @@
     }
   }
   function off(a, b) { var x = Math.abs(a - ring.x) - ring.w + ring.r, y = Math.abs(b - ring.y) - ring.h + ring.r; return Math.abs(Math.hypot(Math.max(x, 0), Math.max(y, 0)) + Math.min(Math.max(x, y), 0) - ring.r); }      // how far from the ring
+  var pick = new Int16Array(NEAR), pool = null, pass = null;
   function paint() {
     if (lost) return;
-    var i, j, m, r, k, z, s, a = 1e6, b = 1e6, c = -1e6, d = -1e6, page = A.page, top = page ? T.y - 160 : 0, x, y, x0, x1, y0, y1, any, inner;
+    var i, j, r, k, z, s, a = 1e6, b = 1e6, c = -1e6, d = -1e6, page = A.page, top = page ? T.y - 160 : 0, x, y, x0, x1, y0, y1;
     for (i = 0; i < n; i++) {
-      j = i * 4; z = up[i]; k = Math.max(mat[j], mat[j + 1]); r = k + 2.2 * mat[j + 2] + 2; s = z < 0 ? -1e6 : k + 4.4 * (.9 + .25 * z);
+      j = i * 4; z = up[i]; k = Math.max(mat[j], mat[j + 1]); r = k + 2.2 * mat[j + 2] + 2; s = k + 4.4 * (.9 + .25 * z);
       x0 = Math.min(seg[j], seg[j + 2]); x1 = Math.max(seg[j], seg[j + 2]); y0 = Math.min(seg[j + 1], seg[j + 3]); y1 = Math.max(seg[j + 1], seg[j + 3]);
-      if (z < 0) { see[j] = see[j + 1] = 1e6; see[j + 2] = see[j + 3] = -1e6; }                              // what of it can be seen, its shadow included
-      else { see[j] = Math.min(x0 - r, x0 + .55 * z - s); see[j + 1] = Math.min(y0 - r, y0 + .83 * z - s); see[j + 2] = Math.max(x1 + r, x1 + .55 * z + s); see[j + 3] = Math.max(y1 + r, y1 + .83 * z + s); }
-      r = k + 4.8 * mat[j + 2] + 2; far[j] = Math.min(x0 - r, see[j]); far[j + 1] = Math.min(y0 - r, see[j + 1]); far[j + 2] = Math.max(x1 + r, see[j + 2]); far[j + 3] = Math.max(y1 + r, see[j + 3]);      // and how far it still bends its neighbours
-      a = Math.min(a, see[j]); b = Math.min(b, see[j + 1]); c = Math.max(c, see[j + 2]); d = Math.max(d, see[j + 3]);
+      if (z < 0) { see[j] = see[j + 1] = low[j] = low[j + 1] = 1e6; see[j + 2] = see[j + 3] = low[j + 2] = low[j + 3] = -1e6; }       // what of it can be seen, and what of its shadow
+      else { see[j] = x0 - r; see[j + 1] = y0 - r; see[j + 2] = x1 + r; see[j + 3] = y1 + r; low[j] = x0 + .55 * z - s; low[j + 1] = y0 + .83 * z - s; low[j + 2] = x1 + .55 * z + s; low[j + 3] = y1 + .83 * z + s; }
+      r = k + mat[j + 2] * (4 + Math.log(mat[j + 2])) + 2; far[j] = x0 - r; far[j + 1] = y0 - r; far[j + 2] = x1 + r; far[j + 3] = y1 + r;      // and how far it still bends its neighbours, to a fiftieth of a pixel
+      a = Math.min(a, see[j], low[j]); b = Math.min(b, see[j + 1], low[j + 1]); c = Math.max(c, see[j + 2], low[j + 2]); d = Math.max(d, see[j + 3], low[j + 3]);
     }
     if (ring.t > .2) { k = ring.t + 14; a = Math.min(a, ring.x - ring.w - k); b = Math.min(b, ring.y - ring.h - k); c = Math.max(c, ring.x + ring.w + k + 4); d = Math.max(d, ring.y + ring.h + k + 6); }
     a = Math.max(a, 0); b = Math.max(b, top); c = Math.min(c, T.W); d = Math.min(d, page ? T.y + T.H + 160 : T.H);
     if (c <= a || d <= b) { if (S.on) { S.on = false; cv.style.visibility = 'hidden'; } return; }
     dpr = fine();
     sheet(a, b, c, d); if (!S.on) { S.on = true; cv.style.visibility = 'visible'; }
-    gl.viewport(0, 0, cv.width, cv.height); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST);
-    var dusk = M.dusk(air); gl.uniform2f(u('org'), S.x, S.y); gl.uniform1f(u('H'), cv.height); gl.uniform1f(u('dpr'), dpr); gl.uniform1f(u('time'), still ? 2 : T.t); gl.uniform1f(u('wob'), wob); gl.uniform1f(u('tint'), tint);
-    gl.uniform3fv(u('air'), air); gl.uniform3fv(u('dusk'), dusk); gl.uniform3fv(u('lead'), LEAD); gl.uniform4f(u('box'), ring.x, ring.y, ring.w, ring.h);
-    /* only the squares that hold metal are painted, each with only the bodies that reach into it */
-    for (y = b; y < d; y += TILE) for (x = a; x < c; x += TILE) {
-      x0 = x; y0 = y; x1 = Math.min(x + TILE, c); y1 = Math.min(y + TILE, d); m = 0; any = false;
-      for (i = 0; i < n && m < NEAR; i++) {
-        j = i * 4; if (far[j] > x1 || far[j + 2] < x0 || far[j + 1] > y1 || far[j + 3] < y0) continue;
-        ts[m * 4] = seg[j]; ts[m * 4 + 1] = seg[j + 1]; ts[m * 4 + 2] = seg[j + 2]; ts[m * 4 + 3] = seg[j + 3]; tm[m * 4] = mat[j]; tm[m * 4 + 1] = mat[j + 1]; tm[m * 4 + 2] = mat[j + 2]; tm[m * 4 + 3] = mat[j + 3]; m++; if (see[j] < x1 && see[j + 2] > x0 && see[j + 1] < y1 && see[j + 3] > y0) any = true;
-      }
-      inner = ring.t > .2 && off((x0 + x1) / 2, (y0 + y1) / 2) < Math.hypot(x1 - x0, y1 - y0) / 2 + ring.t + 20;
-      if (!any && !inner) continue;
-      if (m) { gl.uniform4fv(u('seg[0]'), sv[m]); gl.uniform4fv(u('mat[0]'), mv[m]); } gl.uniform1i(u('count'), m);
-      gl.uniform4f(u('hoop'), ring.r, inner ? ring.t : 0, ring.k, ring.lift);
-      i = Math.round((x0 - S.x) * dpr); j = Math.round((y0 - S.y) * dpr); r = Math.round((x1 - S.x) * dpr); k = Math.round((y1 - S.y) * dpr);
-      gl.scissor(i, cv.height - k, r - i, k - j); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    var W = cv.width, H = cv.height, w = Math.ceil(W / 2), h = Math.ceil(H / 2);
+    if (!pool || pool.w !== w || pool.h !== h) {
+      if (!pool) { pool = { t: gl.createTexture(), f: gl.createFramebuffer() }; gl.bindTexture(gl.TEXTURE_2D, pool.t); [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]].forEach(function (x) { gl.texParameteri(gl.TEXTURE_2D, x[0], x[1]); }); }
+      pool.w = w; pool.h = h; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindFramebuffer(gl.FRAMEBUFFER, pool.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, pool.t, 0);
     }
+    gl.clearColor(0, 0, 0, 0);
+    /* first the shadows, small */
+    pass = { u: dim, near: low, see: low, x: w / S.w, y: h / S.h, h: h, most: 14 };
+    gl.bindFramebuffer(gl.FRAMEBUFFER, pool.f); gl.viewport(0, 0, w, h); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST);
+    dim.use(); gl.uniform2f(dim('org'), S.x, S.y); gl.uniform2f(dim('res'), w, h); gl.uniform2f(dim('size'), S.w, S.h); gl.uniform4f(dim('box'), ring.x, ring.y, ring.w, ring.h);
+    for (y = b; y < d; y += TILE) for (x = a; x < c; x += TILE) square(x, y, Math.min(x + TILE, c), Math.min(y + TILE, d), 0);
+    /* then they are laid on the page, and the metal over them */
+    var dusk = M.dusk(air); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST);
+    cast.use(); gl.uniform2f(cast('res'), W, H); gl.uniform3fv(cast('dusk'), dusk); i = Math.floor((a - S.x) * W / S.w); j = Math.floor((b - S.y) * H / S.h); r = Math.ceil((c - S.x) * W / S.w); k = Math.ceil((d - S.y) * H / S.h); gl.scissor(i, H - k, r - i, k - j); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    pass = { u: u, near: far, see: see, x: W / S.w, y: H / S.h, h: H, most: 9 };
+    u.use(); gl.uniform2f(u('org'), S.x, S.y); gl.uniform2f(u('res'), W, H); gl.uniform1f(u('H'), H); gl.uniform1f(u('dpr'), dpr); gl.uniform1f(u('time'), still ? 2 : T.t); gl.uniform1f(u('wob'), wob); gl.uniform1f(u('tint'), tint);
+    gl.uniform3fv(u('air'), air); gl.uniform3fv(u('dusk'), dusk); gl.uniform3fv(u('lead'), LEAD); gl.uniform4f(u('box'), ring.x, ring.y, ring.w, ring.h);
+    for (y = b; y < d; y += TILE) for (x = a; x < c; x += TILE) square(x, y, Math.min(x + TILE, c), Math.min(y + TILE, d), 0);
+  }
+  /* Only the squares that hold something are painted, each with only the bodies that reach into it. A square is shrunk to what there is to
+     see in it, and cut in four where it is crowded, so that no pixel asks more bodies than it must. */
+  function square(x0, y0, x1, y1, deep) {
+    var u = pass.u, near = pass.near, see = pass.see, i, j, m = 0, k, a = x1, b = y1, c = x0, d = y0, inner;
+    for (i = 0; i < n && m < NEAR; i++) {
+      j = i * 4; if (near[j] > x1 || near[j + 2] < x0 || near[j + 1] > y1 || near[j + 3] < y0) continue;
+      pick[m++] = j; if (see[j] < x1 && see[j + 2] > x0 && see[j + 1] < y1 && see[j + 3] > y0) { a = Math.min(a, see[j]); b = Math.min(b, see[j + 1]); c = Math.max(c, see[j + 2]); d = Math.max(d, see[j + 3]); }
+    }
+    inner = ring.t > .2 && off((x0 + x1) / 2, (y0 + y1) / 2) < Math.hypot(x1 - x0, y1 - y0) / 2 + ring.t + 20 + ring.lift;
+    if (inner) { k = ring.t + 14; a = Math.min(a, ring.x - ring.w - k); b = Math.min(b, ring.y - ring.h - k); c = Math.max(c, ring.x + ring.w + k + 4 + ring.lift); d = Math.max(d, ring.y + ring.h + k + 6 + ring.lift); }
+    if (c <= a || d <= b) return;
+    if (deep < 2 && m > pass.most && x1 - x0 > 30 && y1 - y0 > 30) { a = (x0 + x1) / 2; b = (y0 + y1) / 2; deep++; square(x0, y0, a, b, deep); square(a, y0, x1, b, deep); square(x0, b, a, y1, deep); square(a, b, x1, y1, deep); return; }
+    for (i = 0; i < m; i++) for (j = pick[i], k = 0; k < 4; k++) { ts[i * 4 + k] = seg[j + k]; tm[i * 4 + k] = mat[j + k]; }
+    if (m) { gl.uniform4fv(u('seg[0]'), sv[m]); gl.uniform4fv(u('mat[0]'), mv[m]); } gl.uniform1i(u('count'), m);
+    gl.uniform4f(u('hoop'), ring.r, inner ? ring.t : 0, ring.k, ring.lift);
+    x0 = Math.max(Math.round((x0 - S.x) * pass.x), Math.floor((a - S.x) * pass.x)); x1 = Math.min(Math.round((x1 - S.x) * pass.x), Math.ceil((c - S.x) * pass.x)); y0 = Math.max(Math.round((y0 - S.y) * pass.y), Math.floor((b - S.y) * pass.y)); y1 = Math.min(Math.round((y1 - S.y) * pass.y), Math.ceil((d - S.y) * pass.y));
+    if (x1 > x0 && y1 > y0) { gl.scissor(x0, pass.h - y1, x1 - x0, y1 - y0); gl.drawArrays(gl.TRIANGLES, 0, 3); }
   }
 
   /* ---------- where it is, and the metal around it ---------- */
@@ -152,7 +184,7 @@
   root.classList.add('alive');
   var had = [];
   cv.addEventListener('webglcontextlost', function () { lost = true; cv.style.display = 'none'; had = ['alive', 'fluid', 'swarming'].filter(function (c) { return root.classList.contains(c); }); had.forEach(function (c) { root.classList.remove(c); }); A.me.on = false; });
-  cv.addEventListener('webglcontextrestored', function () { lost = false; cv.style.display = ''; had.forEach(function (c) { root.classList.add(c); }); T.remeasure(); });
+  cv.addEventListener('webglcontextrestored', function () { lost = false; pool = null; cv.style.display = ''; had.forEach(function (c) { root.classList.add(c); }); T.remeasure(); });
   T.add(function () { if (still && !n) return; paint(); n = 0; }, 95);
   if (still) return;                                                         // no wish for movement: the arrow stays as it is
 

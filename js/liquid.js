@@ -69,9 +69,9 @@ window.Liquid = function (canvas, pictures) {
   gl.uniform1i(u('A'), 0); gl.uniform1i(u('B'), 1);
 
   var looks = pictures.map(function (img) {
-    var t = { tex: gl.createTexture(), w: 16, h: 10 };
+    var t = { tex: gl.createTexture(), w: 16, h: 10 }, c = parseInt(((img.closest('.shot') || {}).dataset || {}).top ? img.closest('.shot').dataset.top.slice(1) : '191c15', 16);      // until it is here: the site's own colour
     gl.bindTexture(gl.TEXTURE_2D, t.tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([25, 28, 21]));
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([c >> 16, c >> 8 & 255, c & 255]));
     function load() {                                                           // unpacked away from the page's own thread, so that nothing stutters
       var src = img.currentSrc; function ok(b) { if (src === img.currentSrc) put(b); if (b.close) b.close(); }
       if (window.createImageBitmap) createImageBitmap(img).then(ok, function () { put(img); }); else put(img);

@@ -131,7 +131,8 @@
   });
   if (liquid) stage.addEventListener('click', function (e) {
     if (lastS > .3 || e.target.closest('a,button')) return;
-    first = (first + 1) % n; wave = 1; drop.r *= .4; draw(); wake();
+    var next = 1; while (next < n && !shots[(first + next) % n].querySelector('img').naturalWidth) next++;      // one that has arrived
+    first = (first + next) % n; wave = 1; drop.r *= .4; draw(); wake();
   });
 
   window.addEventListener('scroll', draw, { passive: true });

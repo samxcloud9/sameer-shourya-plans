@@ -46,6 +46,8 @@ window.METAL = {
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(prog), gl.getShaderInfoLog(f)); return false; }
       gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); return true;
     }
-    return make() ? function (name) { return name in at ? at[name] : (at[name] = gl.getUniformLocation(prog, name)); } : null;
+    if (!make()) return null;
+    function u(name) { return name in at ? at[name] : (at[name] = gl.getUniformLocation(prog, name)); }
+    u.use = function () { gl.useProgram(prog); }; return u;
   }
 };

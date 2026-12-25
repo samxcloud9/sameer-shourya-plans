@@ -7,7 +7,7 @@
   /* Every body is an upright drop: xy its foot, z its radius, w how far its neck reaches up. They melt together by a soft
      minimum that also hands back the slope, so one pass over the bodies is enough; a second one, moved along the light, is the shadow. */
   var u = M.program(gl, `precision highp float;
-    uniform vec4 body[${MAX}], box; uniform vec3 air, lead, dusk; uniform int count; uniform float H, dpr, k, top, ring, bevel, wob, swell, time, boxR, lift;
+    uniform vec4 body[${MAX}], box; uniform vec3 air, lead, dusk; uniform int count; uniform float H, dpr, k, top, ring, bevel, wob, swell, time, boxR, lift, room;
     ${M.GL}
     float melt(vec2 p, out vec2 g, out float hot) {
       float sum = 0., w; g = vec2(0.); hot = 0.;
@@ -29,9 +29,11 @@
       vec2 p = vec2(gl_FragCoord.x, H * dpr - gl_FragCoord.y) / dpr, z = p * swell, g; float hot, dark = 0.;
       p += wob * vec2(sin(z.y + time * 1.9) + .5 * sin(z.y * 1.7 - time * 2.6), sin(z.x * 1.1 - time * 1.7) + .5 * sin(z.x * 1.9 + time * 2.3));
       if (lift > 0.) dark = .5 * soft(-k * log(melt(p - lift * FALL, g, hot)), .8 + lift * .27);
-      float sum = melt(p, g, hot), d = -k * log(sum), a = clamp(.5 - d * dpr, 0., 1.); dark *= 1. - a; if (a + dark < .004) discard;
-      vec2 n = g / sum; float m = length(n), t = clamp(-d / bevel, 0., 1.);
-      vec3 c = a > 0. ? skin(n / max(m, 1e-4), (1. - t) * mix(1., min(m, 1.), smoothstep(0., .5, t)), p, air, lead, hot / sum, time) : vec3(0.);
+      float sum = melt(p, g, hot), d = -k * log(sum), a = clamp(.5 - d * dpr, 0., 1.), turn = room > 0. ? bevel * mix(.5, 1., smoothstep(2., 30., p.y - top)) : bevel; dark *= 1. - a;      // along the edge the metal is thinner, so it turns down sooner
+      if (a + dark < .004) discard;
+      vec2 n = g / sum; float m = length(n), t = clamp(-d / turn, 0., 1.);
+      n /= max(m, 1e-4); t = (1. - t) * mix(1., min(m, 1.), smoothstep(0., .5, t));
+      vec3 c = a > 0. ? room > 0. ? chrome(vec2(n.x, -n.y) * t, p / room, air, lead, hot / sum, time) : skin(n, t, p, air, lead, hot / sum, time) : vec3(0.);
       gl_FragColor = vec4(c * a + dusk * dark, a + dark);
     }`);
   if (!u) return;
@@ -57,7 +59,7 @@
       if (glass.width < w || glass.height < h) { glass.width = Math.max(glass.width, w); glass.height = Math.max(glass.height, h); }
       gl.viewport(0, 0, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform4fv(u('body[0]'), pool); gl.uniform1i(u('count'), n); gl.uniform1f(u('H'), h / s.dpr); gl.uniform1f(u('dpr'), s.dpr); gl.uniform1f(u('time'), T.reduce ? 2 : T.t);
-      gl.uniform1f(u('k'), o.k); gl.uniform1f(u('top'), o.top === undefined ? -999 : o.top); gl.uniform1f(u('ring'), o.ring || 0); gl.uniform1f(u('bevel'), o.bevel); gl.uniform1f(u('wob'), o.wob || 0); gl.uniform1f(u('swell'), o.swell || .031);
+      gl.uniform1f(u('k'), o.k); gl.uniform1f(u('top'), o.top === undefined ? -999 : o.top); gl.uniform1f(u('ring'), o.ring || 0); gl.uniform1f(u('bevel'), o.bevel); gl.uniform1f(u('wob'), o.wob || 0); gl.uniform1f(u('swell'), o.swell || .031); gl.uniform1f(u('room'), o.room || 0);
       var b = o.box || [0, 0, 0, 0]; gl.uniform4f(u('box'), b[0], b[1], b[2], b[3]); gl.uniform1f(u('boxR'), o.boxR || 0); gl.uniform1f(u('lift'), o.lift || 0); gl.uniform3fv(u('air'), s.air); gl.uniform3fv(u('dusk'), M.dusk(s.air)); gl.uniform3fv(u('lead'), LEAD);
       gl.drawArrays(gl.TRIANGLES, 0, 3); pen.clearRect(0, 0, w, Math.max(h, was)); pen.drawImage(glass, 0, glass.height - h, w, h, 0, 0, w, h); was = h;
     }, 90);
@@ -144,7 +146,7 @@
       if (d.swell && d.s.x > d.base + 34) { d.swell = 0; falls.push({ x: d.x, y: d.s.x, v: 60, h: 0, r: d.r * .72 }); d.s.v = -260; if (window.Sound) Sound.tick(); }
       put(d.x, Math.max(6, d.s.x), d.r * (1 + .25 * near), Math.max(6, d.s.x));
     });
-    return { k: small ? 7 : 10, bevel: small ? 15 : 21, top: small ? 5 : 9, wob: .6, lift: small ? 9 : 14 };
+    return { k: small ? 7 : 10, bevel: small ? 12 : 18, top: small ? 11 : 19, wob: .6, lift: small ? 9 : 14, room: small ? 60 : 90 };
   });
   $('send').addEventListener('click', function () { turning = 1.2; });
   window.addEventListener('blast', function () {

@@ -204,7 +204,8 @@
 
   /* ---------- the metal, on the GPU ---------- */
   var gl, lost = false, dpr = 1, fine = 1, EMT = 128, ROW = 200, AW = 2048, AH = 1000, cells = {}, shelf = { x: 0, y: 0 }, wiped = false, atlas, tmpA, tmpB, slopeA, slopeB, blur, field, slope, metal, bare, crowd, buffer, ink, inkTex;
-  var MAX = 72, STRIDE = 14, pool = new Float32Array(MAX * STRIDE), count = 0, spots = new Float32Array(9), box = { a: 0, b: 0, c: 0, d: 0 };
+  var MAX = 72, STRIDE = 14, pool = new Float32Array(MAX * STRIDE), count = 0, box = { a: 0, b: 0, c: 0, d: 0 };
+  var look = getComputedStyle(document.documentElement), AIR = window.METAL.hex(look.getPropertyValue('--night')), LEADC = window.METAL.hex(look.getPropertyValue('--lead'));      // the wall behind it, and the warm light
   var HEAD = '#version 300 es\nprecision highp float;precision highp int;\n';
   var ALL = HEAD + 'void main(){gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0.,1.);}';
   /* casts one letter: r its sharp English shape, g the same as a soft swell, b and a the sign */
@@ -224,32 +225,16 @@
     'o=vec4(F,D*vBox.z/uEm,N,W)*vBox.w;}';
   var SLOPE = HEAD + 'uniform sampler2D uA;uniform vec2 uTex;uniform float uK;out vec4 o;void main(){vec2 v=gl_FragCoord.xy*uTex;vec4 m=texture(uA,v);float a=texture(uA,v-uTex).g,b=texture(uA,v+uTex*vec2(1,-1)).g,c=texture(uA,v+uTex*vec2(-1,1)).g,d=texture(uA,v+uTex).g;' +
     'o=vec4(m.r,vec2(a+c-b-d,c+d-a-b)*.25*uK/max(1.,m.b),m.a);}';
-  var METAL = HEAD + 'uniform sampler2D uA;uniform vec2 uSize,uRes;uniform float uPx,uT,uEm,uBig;uniform vec4 uMag,uLamp;uniform vec3 uDrops[3];out vec4 o;' +
-    'vec3 film(float x){vec3 s=sin(3.1416*x*vec3(1.,1.222,1.444));return s*s;}' +
-    'float pearl(vec3 k,vec2 p){vec2 e=p-k.xy;e.y*=e.y<0.?.6:1.;return k.z>1.?1.-smoothstep(1.,1.3,length(e)/k.z):0.;}' +
-    'float strip(float x,float a,float b,float s){return smoothstep(a-s,a+s,x)-smoothstep(b-s,b+s,x);}' +
+  var METAL = HEAD + 'uniform sampler2D uA;uniform vec2 uSize,uRes;uniform float uPx,uT,uEm,uBig;uniform vec4 uMag,uLamp;uniform vec3 uAir,uLead;out vec4 o;' + window.METAL.GL +
     'void main(){vec2 p=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uPx,d=p-uMag.xy;float r=length(d),R=uMag.z,near=uMag.w*exp(-r*r/(uEm*uEm*.16));' +
     'vec2 z=p/uEm,sw=vec2(sin(z.y*5.1+uT*.7+sin(z.x*2.3-uT*.31)*1.4),cos(z.x*4.3-uT*.53+sin(z.y*3.7+uT*.23)*1.7));vec4 f=texture(uA,(p+d*near*.26+sw*uEm*.006)/uSize);float F=f.r+near*.25*f.a,b=0.;vec2 t=f.gb;' +
     'if(R>1.){b=1./(1.+exp((r-R)/(R*.17)));t=(t*F+vec2(d.x,-d.y)/R*b)/max(1.,F+b);F+=b;}' +
     'float w=max(fwidth(F),.002),a=clamp((F-.5)/w+.5,0.,1.);' +
     /* what it throws on the wall behind: one shadow close by, one further down and to the right */
     'float sh=0.;if(a<1.){vec2 L=vec2(.55,.83)*uEm;float s=texture(uA,(p-L*.17)/uSize).a,c=texture(uA,(p-L*.05)/uSize).a,k=R>1.?1./(1.+exp((length(d-L*.2)-R)/(R*.2))):0.;' +
-    'sh=1.-(1.-smoothstep(.04,.6,s+k)*.74)*(1.-smoothstep(.1,.5,c+b)*.5);}if(a<=0.){o=vec4(0.,0.,0.,sh);return;}' +
+    'sh=1.-(1.-smoothstep(.04,.6,s+k)*.74)*(1.-smoothstep(.1,.5,c+b)*.5);sh*=smoothstep(0.,44.,p.y);}if(a<=0.){o=vec4(0.,0.,0.,sh);return;}' +
     'float e=1.-smoothstep(.5,.94,F),l=length(t);vec2 u=l>1e-4?t/l:vec2(0,1);l=min(l,1.);l=mix(l,1.,e*e);' +
-    'vec2 n=u*l+sw*.1*(1.-l*l);' +
-    'float q=(p.x-uLamp.x)/uLamp.z,hot=uLamp.w*exp(-q*q),v=n.y+.22*n.x*n.x;vec3 vv=v+vec3(-.02,0.,.02);' +
-    'float big=max(max(pearl(uDrops[0],p),b*.7),max(pearl(uDrops[1],p),pearl(uDrops[2],p))),side=1.-big;vec3 white=vec3(.93,.97,1.);' +
-    'vec3 col=vec3(.012,.014,.016)+side*smoothstep(.04,.52,vv)*(1.-smoothstep(.63,.68,vv))*(1.+.6*hot);' +
-    /* light from the sides, for upright strokes */
-    'col+=side*(strip(n.x,-.78,-.46,.06)*(1.-smoothstep(.2,.66,abs(n.y)))*.85+strip(n.x,.54,.7,.04)*(1.-smoothstep(.2,.5,abs(n.y)))*.5)*white;' +
-    /* on a drop: a seam of light over the top and a faint one below, both closing to nothing */
-    'float an=atan(n.x,n.y),ln=length(n),arc=max(0.,cos(an*1.25)),un=max(0.,cos((3.1416-abs(an))*1.5));' +
-    'col+=big*(smoothstep(.62-.24*arc,.70-.06*arc,ln)*(1.-smoothstep(.70+.05*arc,.725+.05*arc,ln))*arc*(1.1+.5*hot)*white+smoothstep(.1,.9,n.y)*.10);' +
-    'float x=.5+.42*(.5+.5*sin(z.x*1.9+sin(z.y*2.7+uT*.17)*1.3-uT*.11))+(1.-l)*4.4;vec3 c=film(x);' +
-    'col+=big*strip(ln,.7-.05*un,.74+.08*un,.03)*un*.5*mix(film(x*.5+.62),white,.3);' +
-    'col+=side*strip(-n.y,.44,.76,.09)*(1.-smoothstep(.3,.85,abs(n.x)))*.34*mix(c,vec3(.6,.5,1.),.5);' +
-    'col+=smoothstep(mix(.76,.86,big),mix(.92,.97,big),l)*mix(c,vec3(1.),.24)*(.74+.4*n.y+.25*abs(n.x)+.5*hot);col+=side*(1.-uBig)*.3*smoothstep(-.55,.75,n.y)*white;' +
-    'col=1.-exp(-col*1.9);o=vec4(col*a,mix(sh,1.,a));}';
+    'float q=(p.x-uLamp.x)/uLamp.z;vec3 col=chrome(u*l,z*2.,uAir,uLead,0.,uT)*(1.+.4*uLamp.w*exp(-q*q))+(1.-uBig)*.12;o=vec4(min(col,1.)*a,mix(sh,1.,a));}';
 
   function program(vs, fs) {
     var p = gl.createProgram();
@@ -329,7 +314,7 @@
     gl.useProgram(metal.p); gl.bindVertexArray(bare); tex(0, slopeB.t); gl.uniform1i(metal.uA, 0); gl.uniform2f(metal.uSize, V.w, V.h); gl.uniform2f(metal.uRes, canvas.width, canvas.height);
     gl.uniform1f(metal.uPx, dpr); gl.uniform1f(metal.uT, T.reduce ? 4 : T.t); gl.uniform1f(metal.uEm, size); gl.uniform1f(metal.uBig, T.clamp((size * .13 * dpr - 7) / 14));
     gl.uniform4f(metal.uMag, mag.x, mag.y, mag.r, mag.pull); gl.uniform4f(metal.uLamp, lamp.x, lamp.y, lamp.s, lamp.p);
-    for (var n = 0; n < 3; n++) { spots[n * 3] = drops[n].x; spots[n * 3 + 1] = drops[n].y; spots[n * 3 + 2] = drops[n].r; } gl.uniform3fv(metal['uDrops[0]'], spots); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform3fv(metal.uAir, AIR); gl.uniform3fv(metal.uLead, LEADC); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function draw() {
     if (!on || lost) return;
@@ -419,6 +404,7 @@
   function ask() { if (ready && on && act === 'rest' && !flat && !T.reduce && line.length) pour(); }
   sec.addEventListener('click', function (e) { var y = e.clientY + T.y - V.y; if (e.target === sec && y > zone.y - zone.h / 2 && y < zone.y + zone.h / 2) { if (blank) input.focus({ preventScroll: true }); else ask(); } });   // touch the metal: it asks for a name, or pours yours
 
+  if (T.W < 760) input.placeholder = 'Business name';         // the longer one would be cut off on a phone
   T.measure(measure); T.add(step, 12); T.add(draw, 90); offer();
   var begun = false;
   function begin() {

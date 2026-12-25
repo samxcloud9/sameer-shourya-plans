@@ -1,19 +1,20 @@
-/* The assistant: a swarm of small metal balls with one mind. By the heading it circles itself; when you come to the chat it flows down
+/* The assistant: a swarm of small metal balls with one mind, and the pointer's best friend: wherever nobody asks it anything, it goes
+   along with the pointer and plays (play.js). By the chat's heading it circles itself; when you come to the chat it flows down
    to you, runs round the box while you type, laps your question to read it, loops while it thinks, writes the answer along its lines,
    and then takes a shape that says how it feels about it. Drawn by the same sheet as the pointer (alive.js), so the two can touch. */
 (function () {
   var A = window.Alive, T = window.Tick, root = document.documentElement; if (!A) return;
   var $ = function (id) { return document.getElementById(id); }, sec = $('ask'), log = $('log'), bar = $('nav'), form = $('askform'), input = $('askin');
   var nest = document.createElement('div'); nest.className = 'nest'; nest.setAttribute('aria-hidden', 'true'); sec.querySelector('.head').append(nest);
-  var small = T.W < 761, N = small ? 18 : 26, R = small ? 3.6 : 4.7, balls = [], i;
-  for (i = 0; i < N; i++) balls.push({ x: 0, y: 0, vx: 0, vy: 0, r: 0, z: 10, m: 4 });
+  var small = T.W < 761, N = small ? 18 : 30, crew = N, from = N, was = 0, P = window.Play, seen = new Map(), R = small ? 3.6 : 4.7, balls = [], i;
+  for (i = 0; i < N; i++) balls.push({ x: 0, y: 0, vx: 0, vy: 0, r: 0, z: 10, m: 4, heat: 0, hot: 0, free: 0, fall: 0, a: Math.random(), p: Math.random() * 6.28, q: .74 + Math.random() * .56, s: Math.random() < .75 ? 1 : -1 });
   var home = { x: 0, y: 0, r: 100 }, area = { a: 0, b: 0 }, air = [1, 1, 1], placed = false, met = false, stale = true;
   var state = { name: 'home', t: 0 }, before = state, bubble = log.querySelector('.bot'), told = null, words = [], lead = .24, pace = .05, mood = 'smile', hold = 0;
   var focused = false, typed = -99, used = -99, run = 0, key = 0, o = [0, 0, 0, 0, 0, 0], q = [0, 0, 0, 0, 0, 0];
   if (!T.reduce) root.classList.add('swarming');
 
   T.measure(function () { var b = T.box(nest), s = T.box(sec); home.x = b.x + b.w / 2; home.y = b.y + b.h / 2; home.r = b.w * .3; area.a = s.y; area.b = s.y + s.h; air = METAL.around(sec); stale = true; });
-  function rect(el) { var b = el.getBoundingClientRect(); return { x: b.left, y: b.top + T.y, w: b.width, h: b.height }; }
+  function rect(el) { var r = seen.get(el), b; if (!r) { b = el.getBoundingClientRect(); seen.set(el, r = { x: b.left, y: b.top + T.y, w: b.width, h: b.height }); } return r; }      // read once a frame
   function go(name) { if (state.name === name) return; before = state; state = { name: name, t: T.t }; }
   function hop(v) { balls.forEach(function (b, i) { b.vy -= v * (.5 + (i * 7 % 5) * .2); b.vx += ((i * 3 % 5) - 2) * v * .12; }); }
 
@@ -80,7 +81,7 @@
   /* ---------- every formation gives ball i a place: x, y, size, height above the page, how hard it is pulled there, how readily it melts ---------- */
   var FORM = {
     home: function (i, t) {
-      var g = home.r, c = i < 4, k = c ? (i + .5) / 4 : (i - 3.5) / (N - 4), y = 1 - 2 * k, w = Math.sqrt(1 - y * y), a = i * 2.39996 + T.t * (c ? 1.3 : .55 + .1 * (i % 3)), d = c ? .2 : .72 + .26 * Math.sin(i * 1.7 + T.t * .8), X = Math.cos(a) * w * d, Z = Math.sin(a) * w * d, Y = y * d, s = Math.max(.34, g / 150), tilt = .42;
+      var g = home.r, c = i < 4, k = c ? (i + .5) / 4 : (i - 3.5) / (crew - 4), y = 1 - 2 * k, w = Math.sqrt(1 - y * y), a = i * 2.39996 + T.t * (c ? 1.3 : .55 + .1 * (i % 3)), d = c ? .2 : .72 + .26 * Math.sin(i * 1.7 + T.t * .8), X = Math.cos(a) * w * d, Z = Math.sin(a) * w * d, Y = y * d, s = Math.max(.34, g / 150), tilt = .42;
       var dx = T.pointer ? T.clamp((T.px - home.x) / 900, -1, 1) : 0, dy = T.pointer ? T.clamp((T.py + T.y - home.y) / 700, -1, 1) : 0;
       o[0] = home.x + (X * Math.cos(tilt) - Y * Math.sin(tilt)) * g + dx * (18 + 16 * Z); o[1] = home.y + (X * Math.sin(tilt) + Y * Math.cos(tilt)) * g * .96 + dy * (18 + 16 * Z) + Math.sin(T.t * 1.1) * 6 * s;
       o[2] = (c ? 31 : (9 + i * 5 % 7) * (1 + .34 * Z)) * s; o[3] = (34 + 26 * Z) * Math.max(.5, s); o[4] = 80; o[5] = (c ? 15 : 7) * Math.max(.5, s);
@@ -116,30 +117,38 @@
     if (name === 'write') { if (t > lead + words.length * pace + .25) { go('react'); hold = T.t + 3; } return; }
     if (name === 'react') { used = T.t; if (T.t > hold) go('perch'); return; }
     if (name === 'read' || name === 'think') { if (t > 8) go('perch'); return; }                // nothing is ever left hanging
-    go(focused && T.t - typed < 6 ? 'listen' : y < T.H * .82 && y + l.h > T.H * .15 && (home.y - T.y < T.H * .13 || T.t - used < 30) ? 'perch' : 'home');
+    go(focused && T.t - typed < 6 ? 'listen' : y < T.H * .82 && y + l.h > T.H * .15 && (home.y - T.y < T.H * .13 || T.t - used < 30) ? 'perch' : P && P.born && (home.y < T.y - 40 || home.y > T.y + T.H + 40) ? 'play' : 'home');
   }
 
   T.add(function (dt) {
     if (T.tired) { root.classList.remove('swarming'); return; }
-    if (area.b < T.y - 60 || area.a > T.y + T.H + 40) { placed = false; return; }
+    var near = area.b > T.y - 60 && area.a < T.y + T.H + 40; if (!near && !(P && P.born)) { placed = false; return; } seen.clear();
     if (T.reduce) { if (!stale) return; stale = false; A.colour(air); balls.forEach(function (b, i) { FORM.home(i, 2); A.ball(o[0], o[1], o[2], o[5], o[3]); }); return; }
-    if (A.page) A.colour(air);
-    decide(dt); if (state.name === 'perch' || state.name === 'react' || before.name === 'perch') sit();
-    var me = A.me, mx = me.x, my = me.y + T.y, since = T.t - state.t, steps = Math.ceil(dt / .012), h = dt / steps, off = A.page ? 0 : T.y, lag = STREAM[state.name] * (state.name === 'home' || before.name === 'home' ? 2 : 1), n;
+    if (near) decide(dt); else go('play');
+    var playing = state.name === 'play', scouts = !T.touch && P && P.born && A.me.here && (state.name === 'home' || state.name === 'perch');      // a few always stay with the pointer
+    from = playing ? 0 : scouts ? N - 9 : N; crew = from || N; A.lay(T.touch && !playing); if (A.page) A.colour(air); if (state.name === 'perch' || state.name === 'react' || before.name === 'perch') sit();
+    var me = A.me, mx = me.x, my = me.y + T.y, since = T.t - state.t, steps = Math.ceil(dt / .012), h = dt / steps, off = A.page ? 0 : T.y, lag = (STREAM[state.name] || 0) * (state.name === 'home' || before.name === 'home' ? 2 : 1), n;
+    if (T.touch && !playing) A.seat = state.name === 'home' ? { x: home.x, y: home.y - T.y } : { x: seat.x, y: seat.y - T.y };
+    if (from < N) { var team = balls.slice(from); team.forEach(function (b) { b.hot = 0; }); P.step(dt, team); A.pals = team; } else A.pals = [];
+    var gone = T.y - was, loud = window.Sound && Sound.on ? 1 + .2 * Sound.level() : 1; was = T.y;
     for (n = 0; n < N; n++) {
       var b = balls[n], late = since < n * lag, dx, dy, d, sway;
-      if (late && FORM[before.name]) FORM[before.name](n, T.t - before.t); else FORM[state.name](n, since - n * lag * (state.name === 'write' ? 0 : 1));
-      if (!placed) { b.x = o[0]; b.y = o[1]; b.r = o[2]; b.z = o[3]; b.m = o[5]; b.vx = b.vy = 0; if (!met) { b.y = Math.max(area.a, T.y) - 60 - n * 22; b.x += (n * 7 % 9 - 4) * 22; } }      // the first time, it rains in from above
-      dx = o[0] - b.x; dy = o[1] - b.y; d = Math.hypot(dx, dy); if (d > 60) { sway = Math.min(80, d * .24) * Math.sin(T.t * 3 + n * .34); o[0] -= dy / d * sway; o[1] += dx / d * sway; }       // far to go: it swerves together, like starlings
-      for (var s = steps, k = o[4], c = 1.42 * Math.sqrt(k); s--;) {
+      o[6] = 1.42;
+      if (n >= from) { P.place(n - from, o, b); o[1] += T.y; if (Math.abs(gone) < 900) b.y += gone * .9; }        // with the pointer they ride along when the page scrolls, and trail a little
+      else { b.hot = 0; if (late && FORM[before.name]) FORM[before.name](n, T.t - before.t); else FORM[state.name](n, Math.max(0, since - n * lag * (state.name === 'write' ? 0 : 1))); }
+      if (!placed) { b.x = o[0]; b.y = o[1]; b.r = o[2]; b.z = o[3]; b.m = o[5]; b.vx = b.vy = 0; if (playing) { b.x = me.x; b.y = my; b.r = 0; b.vx = Math.cos(n * 2.4) * 700; b.vy = Math.sin(n * 2.4) * 700; b.free = .16; } else if (!met) { b.y = Math.max(area.a, T.y) - 60 - n * 22; b.x += (n * 7 % 9 - 4) * 22; } }      // the first time, it rains in from above
+      dx = o[0] - b.x; dy = o[1] - b.y; d = Math.hypot(dx, dy); if (d > 60 && (n < from || d > 150)) { sway = Math.min(80, d * .24) * Math.sin(T.t * 3 + n * .34); o[0] -= dy / d * sway; o[1] += dx / d * sway; }       // far to go: it swerves together, like starlings
+      for (var s = steps, k = o[4], c = o[6] * Math.sqrt(k); s--;) {
+        if (b.free > 0) { b.free -= h; b.vy += b.fall * h; b.x += b.vx * h; b.y += b.vy * h; continue; }
         var ax = (o[0] - b.x) * k - b.vx * c, ay = (o[1] - b.y) * k - b.vy * c, ex, ey, e, f;
-        if (me.on) { ex = mx - b.x; ey = my - b.y; e = Math.hypot(ex, ey) || 1; if (e < 150) { f = Math.pow(1 - e / 150, 2) * (e < 16 ? -1 : 1) * 60 * k; ax += (ex * .85 - ey * .5) / e * f; ay += (ey * .85 + ex * .5) / e * f; } }       // the pointer is its kind: they are drawn to it and circle it
+        if (me.on && n < from) { ex = mx - b.x; ey = my - b.y; e = Math.hypot(ex, ey) || 1; if (e < 150) { f = Math.pow(1 - e / 150, 2) * (e < 16 ? -1 : 1) * 60 * k; ax += (ex * .85 - ey * .5) / e * f; ay += (ey * .85 + ex * .5) / e * f; } }       // the pointer is its kind: they are drawn to it and circle it
         b.vx += ax * h; b.vy += ay * h; b.x += b.vx * h; b.y += b.vy * h;
       }
       if (!A.page && !bar.classList.contains('hide')) o[2] *= T.clamp((b.y - T.y - 58) / 46);           // it slips under the bar at the top, not over it
-      b.r = T.damp(b.r, o[2], 9); b.z = T.damp(b.z, o[3], 7); b.m = T.damp(b.m, o[5], 7);
+      if (n >= from) o[2] *= P.cover(b.x, b.y - T.y); b.heat = T.damp(b.heat, b.hot, 7); if (b.heat < .05) b.heat = 0;
+      b.r = T.damp(b.r, o[2] * loud, 11); b.z = T.damp(b.z, o[3], 7); b.m = T.damp(b.m, o[5], 7);
       var v = Math.hypot(b.vx, b.vy), z = Math.min(1.6, v * .0011), l = b.r * z / (v || 1);                                // quick ones are drawn out along their way
-      A.limb(b.x - b.vx * l, b.y - b.vy * l - off, b.x, b.y - off, b.r * (1 - .3 * Math.min(1, z)), b.r, b.m, b.z);
+      A.limb(b.x - b.vx * l, b.y - b.vy * l - off, b.x, b.y - off, b.r * (1 - .3 * Math.min(1, z)), b.r, b.m, b.z, b.heat);
     }
     placed = met = true;
   }, 12);
@@ -151,6 +160,7 @@
   $('chips').addEventListener('pointerover', function (e) { if (e.pointerType !== 'touch' && e.target.closest('button')) hop(150); });
   nest.addEventListener('click', function () { balls.forEach(function (b, i) { var a = i * 2.39996, v = 700 + i * 31 % 500; b.vx += Math.cos(a) * v; b.vy += Math.sin(a) * v; }); A.jolt(1); if (!T.touch) input.focus({ preventScroll: true }); if (window.Sound) Sound.hover(); });
 
+  if (P) P.draw = function (name, i, many, t) { return act(name, Math.floor(i * N / many), t); };
   window.Swarm = {
     ready: function () { return root.classList.contains('swarming'); },
     read: function (el) { told = el; used = T.t; before = state; state = { name: 'read', t: T.t }; },

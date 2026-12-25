@@ -1,13 +1,15 @@
 /* Alive: one sheet of liquid metal floating over the page, only as big as what it has to show. The pointer lives in it, and so does
-   the assistant's swarm (swarm.js), so when the two meet they melt together. The creature eats the arrow, points with its tip at the
-   exact spot the arrow would, takes the shape of what it finds, reaches for other metal, and has moods of its own. */
+   the swarm (swarm.js), so when the two meet they melt together. The creature eats the arrow, points with its tip at the exact spot
+   the arrow would, takes the shape of what it finds, reaches for other metal, has moods of its own, and is never alone: whatever
+   happens to it, it tells the swarm (A.hear), and the swarm can pull faces with it (A.wear, A.push, A.fat). On a touch screen it
+   lives beside the finger. */
 (function () {
-  var T = window.Tick, M = window.METAL, root = document.documentElement, still = T.reduce, page = T.touch || still;   // page: the sheet scrolls with the page, since there is no pointer to keep up with
+  var T = window.Tick, M = window.METAL, root = document.documentElement, still = T.reduce, touch = T.touch;
   var cv = document.createElement('canvas'), gl = /[?&]gl=0/.test(location.search) ? null : cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
   if (!gl) return;
-  var MAX = 96, NEAR = 40, TILE = 88;
-  /* Every body is a tapered limb, or a ball when both ends meet. mat: two radii, how readily it melts, and how high it floats;
-     below zero it is metal that belongs to the page, there to be melted into but not painted. */
+  var MAX = 120, NEAR = 48, TILE = 88;
+  /* Every body is a tapered limb, or a ball when both ends meet. mat: two radii, how readily it melts, and how high it floats, plus
+     a hundred for every eighth it is molten. Below zero it is metal that belongs to the page, there to be melted into but not painted. */
   var u = M.program(gl, `precision highp float;
     uniform vec4 seg[${NEAR}], mat[${NEAR}], box, hoop; uniform vec2 org; uniform vec3 air, lead, dusk; uniform float H, dpr, time, wob, tint; uniform int count;
     ${M.GL}
@@ -17,10 +19,10 @@
       float sum = 0., sk = 0., own = 0., hot = 0., clear = 1., a = 0.; vec3 c = vec3(0.);
       for (int i = 0; i < ${NEAR}; i++) {
         if (i >= count) break;
-        vec4 s = seg[i], m = mat[i]; vec2 e = s.zw - s.xy, v = q - s.xy; float L = dot(e, e) + 1e-4, h = clamp(dot(v, e) / L, 0., 1.), r = mix(m.x, m.y, h), mine = step(0., m.w);
+        vec4 s = seg[i], m = mat[i]; vec2 e = s.zw - s.xy, v = q - s.xy; float L = dot(e, e) + 1e-4, h = clamp(dot(v, e) / L, 0., 1.), r = mix(m.x, m.y, h), mine = step(0., m.w), heat = floor(m.w * .01), up = m.w - heat * 100.;
         v -= e * h; float l = sqrt(dot(v, v) + .03 * r * r + 1e-6), w = exp(-clamp((l - r) / m.z, -30., 30.));
-        sum += w; g += w * v / l; dome += w * v; sk += w * m.z; own += w * mine; hot += w * (m.w < -1.5 ? 1. : mine * tint);
-        if (mine > .5) { v = p - m.w * FALL - s.xy; h = clamp(dot(v, e) / L, 0., 1.); clear *= 1. - .52 / (1. + .012 * m.w) * soft(length(v - e * h) - mix(m.x, m.y, h), .9 + .25 * m.w); }
+        sum += w; g += w * v / l; dome += w * v; sk += w * m.z; own += w * mine; hot += w * (m.w < -1.5 ? 1. : mine * heat * .125);
+        if (mine > .5) { v = p - up * FALL - s.xy; h = clamp(dot(v, e) / L, 0., 1.); clear *= 1. - .52 / (1. + .012 * up) * soft(length(v - e * h) - mix(m.x, m.y, h), .9 + .25 * up); }
       }
       if (hoop.y > .2) {
         vec2 b = q - box.xy, z = abs(b) - box.zw + hoop.x, o = max(z, 0.); float l = length(o), w;
@@ -39,34 +41,37 @@
       gl_FragColor = vec4(c * a + dusk * dark, a + dark);
     }`);
   if (!u) return;
-  cv.className = 'sheet'; if (page) cv.style.zIndex = 40;                       // no pointer here, so it stays under the bar and the buttons
-  cv.setAttribute('aria-hidden', 'true'); cv.style.position = page ? 'absolute' : 'fixed'; document.body.append(cv);
+  cv.className = 'sheet'; if (touch || still) cv.style.zIndex = 40;             // no pointer here, so it stays under the bar and the buttons
+  cv.setAttribute('aria-hidden', 'true'); cv.style.position = still ? 'absolute' : 'fixed'; document.body.append(cv);
 
   /* ---------- the sheet ---------- */
-  var seg = new Float32Array(MAX * 4), mat = new Float32Array(MAX * 4), n = 0, see = new Float32Array(MAX * 4), far = new Float32Array(MAX * 4), ts = new Float32Array(NEAR * 4), tm = new Float32Array(NEAR * 4), sv = [], mv = [], i;
+  var seg = new Float32Array(MAX * 4), mat = new Float32Array(MAX * 4), up = new Float32Array(MAX), n = 0, see = new Float32Array(MAX * 4), far = new Float32Array(MAX * 4), ts = new Float32Array(NEAR * 4), tm = new Float32Array(NEAR * 4), sv = [], mv = [], i;
   for (i = 0; i <= NEAR; i++) { sv.push(ts.subarray(0, i * 4)); mv.push(tm.subarray(0, i * 4)); }
   var S = { x: 0, y: 0, w: 0, h: 0, on: false, loose: 0 }, LEAD = M.hex(getComputedStyle(root).getPropertyValue('--lead')), air = [.1, .14, .6], lost = false, dpr = 1;
   var ring = { on: false, x: 0, y: 0, w: 0, h: 0, r: 0, t: 0, k: 2.4, lift: 4 }, wob = .25, tint = 0;
-  /* a limb in viewport px (page px when the sheet scrolls with the page) */
-  function limb(ax, ay, bx, by, ra, rb, k, lift) { if (n >= MAX || (ra < .3 && rb < .3)) return; var i = n++ * 4; seg[i] = ax; seg[i + 1] = ay; seg[i + 2] = bx; seg[i + 3] = by; mat[i] = ra; mat[i + 1] = rb; mat[i + 2] = k; mat[i + 3] = lift; }
-  function ball(x, y, r, k, lift) { limb(x, y, x, y, r, r, k, lift); }
+  /* a limb in viewport px (page px while the sheet lies on the page); heat, from 0 to 1, is how molten it is */
+  function limb(ax, ay, bx, by, ra, rb, k, lift, heat) {
+    if (n >= MAX || (ra < .3 && rb < .3)) return; var i = n * 4; up[n++] = lift; seg[i] = ax; seg[i + 1] = ay; seg[i + 2] = bx; seg[i + 3] = by; mat[i] = ra; mat[i + 1] = rb; mat[i + 2] = k;
+    mat[i + 3] = lift < 0 ? lift : Math.min(99, lift) + 100 * Math.round(8 * (heat || 0));
+  }
+  function ball(x, y, r, k, lift, heat) { limb(x, y, x, y, r, r, k, lift, heat); }
   function sheet(a, b, c, d) {                                              // makes room for a..c by b..d, in steps, so it is rarely resized
     var w = c - a, h = d - b, big = S.w > w * 2 + 192 || S.h > h * 2 + 192; S.loose = big ? S.loose + 1 : 0;
-    if (w > S.w || h > S.h || S.loose > 90 || S.dpr !== dpr) {
-      var most = page ? 1e4 : 1; S.w = Math.ceil(Math.min(Math.max(w + 40, w > S.w && S.w ? S.w * 1.6 : 0), Math.max(w, T.W * most + 40)) / 96) * 96; S.h = Math.ceil(Math.min(Math.max(h + 40, h > S.h && S.h ? S.h * 1.6 : 0), Math.max(h, T.H * most + 40)) / 96) * 96; S.loose = 0; S.dpr = dpr; S.x = 1e6;
+    if (w > S.w || h > S.h || S.loose > 420 || S.dpr !== dpr) {
+      var most = A.page ? 1e4 : 1; S.w = Math.ceil(Math.min(Math.max(w + 40, w > S.w && S.w ? S.w * 1.6 : 0), Math.max(w, T.W * most + 40)) / 96) * 96; S.h = Math.ceil(Math.min(Math.max(h + 40, h > S.h && S.h ? S.h * 1.6 : 0), Math.max(h, T.H * most + 40)) / 96) * 96; S.loose = 0; S.dpr = dpr; S.x = 1e6;
       cv.width = Math.round(S.w * dpr); cv.height = Math.round(S.h * dpr); cv.style.width = S.w + 'px'; cv.style.height = S.h + 'px';
     }
     if (a < S.x || b < S.y || c > S.x + S.w || d > S.y + S.h) {
       var one = window.devicePixelRatio || 1; S.x = Math.round((a - (S.w - w) / 2) * one) / one; S.y = Math.round((b - (S.h - h) / 2) * one) / one;
-      if (page) { S.x = Math.max(0, Math.min(S.x, T.W - S.w)); S.y = Math.max(0, S.y); }
+      if (A.page) { S.x = Math.max(0, Math.min(S.x, T.W - S.w)); S.y = Math.max(0, S.y); }
       cv.style.transform = 'translate3d(' + S.x + 'px,' + S.y + 'px,0)';
     }
   }
   function paint() {
     if (lost) return;
-    var i, j, m, r, k, z, s, a = 1e6, b = 1e6, c = -1e6, d = -1e6, top = page ? T.y - 160 : 0, x, y, x0, x1, y0, y1, any, inner;
+    var i, j, m, r, k, z, s, a = 1e6, b = 1e6, c = -1e6, d = -1e6, page = A.page, top = page ? T.y - 160 : 0, x, y, x0, x1, y0, y1, any, inner;
     for (i = 0; i < n; i++) {
-      j = i * 4; z = mat[j + 3]; k = Math.max(mat[j], mat[j + 1]); r = k + 2.2 * mat[j + 2] + 2; s = z < 0 ? -1e6 : k + 4.4 * (.9 + .25 * z);
+      j = i * 4; z = up[i]; k = Math.max(mat[j], mat[j + 1]); r = k + 2.2 * mat[j + 2] + 2; s = z < 0 ? -1e6 : k + 4.4 * (.9 + .25 * z);
       x0 = Math.min(seg[j], seg[j + 2]); x1 = Math.max(seg[j], seg[j + 2]); y0 = Math.min(seg[j + 1], seg[j + 3]); y1 = Math.max(seg[j + 1], seg[j + 3]);
       if (z < 0) { see[j] = see[j + 1] = 1e6; see[j + 2] = see[j + 3] = -1e6; }                              // what of it can be seen, its shadow included
       else { see[j] = Math.min(x0 - r, x0 + .55 * z - s); see[j + 1] = Math.min(y0 - r, y0 + .83 * z - s); see[j + 2] = Math.max(x1 + r, x1 + .55 * z + s); see[j + 3] = Math.max(y1 + r, y1 + .83 * z + s); }
@@ -118,19 +123,32 @@
   rim.round = function (w, h, r) { r = Math.min(r, w, h); return 4 * (w - r) + 4 * (h - r) + 6.2832 * r; };
 
   var A = window.Alive = {
-    limb: limb, ball: ball, rim: rim, page: page, site: null, me: { x: -999, y: -999, on: false, press: 0 },
+    limb: limb, ball: ball, rim: rim, site: null,
+    page: still,                                                             // the sheet lies on the page and scrolls with it (true), or floats with the window (false)
+    lay: function (on) { if (A.page === on) return; A.page = on; cv.style.position = on ? 'absolute' : 'fixed'; S.x = S.y = 1e6; },
+    /* the creature, for whoever wants to play with it: the middle of its body, its speed, how long it has been resting, what it is at */
+    me: { x: -999, y: -999, tx: -999, ty: -999, on: false, here: false, press: 0, held: 0, vx: 0, vy: 0, speed: 0, rest: 0, asleep: false, kind: 'drop', shape: 'drop', over: null, hug: null, text: false },
+    hear: function (fn) { ears.push(fn); },                                  // fn(what, x, y): tap, double, hold, let go, shake, sleep, wake, leave, back, key, born
+    wear: function (s, secs) { worn.s = s; worn.t = T.t + secs; },           // a face to pull for a moment
+    push: function (a, b) { nudge[0] += a; nudge[1] += b; },
+    fat: function (v) { fatter = v; },                                       // how much it has swallowed, as a radius in px
+    heat: function (v) { tint = Math.max(tint, v); },
+    reach: function (a, b, v) { arm[0] = a; arm[1] = b; arm[2] = v; },
+    body: function () { return limbs; },
+    seat: null, pals: [],                                                    // where it sits on a touch screen while nobody touches; the balls around it
     /* fn(add) reports metal near the pointer: add(x, y, radius, molten), in viewport px */
     metal: function (fn) { metals.push(fn); },
     colour: function (c) { for (var i = 0; i < 3; i++) air[i] = c[i]; },
     jolt: function (v) { jelly = Math.max(jelly, v); }
   };
-  var jelly = 0;
+  var jelly = 0, ears = [], worn = { s: '', t: -9 }, nudge = [0, 0], arm = [0, 0, 0], fatter = 0, limbs = [];
+  function tell(what, a, b) { ears.forEach(function (fn) { fn(what, a, b); }); }
   root.classList.add('alive');
   var had = [];
   cv.addEventListener('webglcontextlost', function () { lost = true; cv.style.display = 'none'; had = ['alive', 'fluid', 'swarming'].filter(function (c) { return root.classList.contains(c); }); had.forEach(function (c) { root.classList.remove(c); }); A.me.on = false; });
   cv.addEventListener('webglcontextrestored', function () { lost = false; cv.style.display = ''; had.forEach(function (c) { root.classList.add(c); }); T.remeasure(); });
   T.add(function () { if (still && !n) return; paint(); n = 0; }, 95);
-  if (page) return;                                                          // no mouse, or no wish for movement: the arrow and the finger stay as they are
+  if (still) return;                                                         // no wish for movement: the arrow stays as it is
 
   /* ---------- shapes: six limbs each, measured from the pointer. The tip that points is always at 0, 0 ---------- */
   function rest(x, y, r, list) { while (list.length < 6) list.push([x, y, x, y, r, r]); return list; }
@@ -148,9 +166,13 @@
     star: [0, 1, 2, 3, 4, 5].map(function (i) { var a = i * 1.0472 + .3; return [0, 0, Math.cos(a) * 19, Math.sin(a) * 19, 6.5, 1.1]; }),
     open: [[5, -14, 5, -14, 10, 10], [1, -14, -15, -2, 7, 5.4], [-15, -2, -11, 20, 5.4, 3.2], [9, -14, 25, -2, 7, 5.4], [25, -2, 21, 20, 5.4, 3.2], [5, -14, 5, -14, 7, 7]],
     shut: [[5, -4, 5, -4, 11, 11], [2, -5, -10, 6, 8, 7], [-10, 6, 3, 22, 7, 5.4], [8, -5, 20, 6, 8, 7], [20, 6, 7, 22, 7, 5.4], [5, 4, 5, 4, 9, 9]],
-    gulp: rest(5, 9, 8, [[5, 9, 5, 9, 16.5, 16.5]])
+    gulp: rest(5, 9, 8, [[5, 9, 5, 9, 16.5, 16.5]]),
+    pet: rest(0, 2, 8, [[0, 0, 0, 0, 10.5, 10.5], [0, 0, 0, 6, 10, 8.5]]),
+    split: [[0, 0, 2, 7, 1.9, 5.4], [2, 9, 2, 9, 7.4, 7.4], [21, 21, 21, 21, 6.8, 6.8], [2, 9, 21, 21, 2.2, 1.6], [2, 9, 2, 9, 5, 5], [21, 21, 21, 21, 5, 5]],
+    note: [[-5, 9, -4, 9, 5.2, 4.6], [0, 8, 0, -13, 1.6, 1.6], [0, -13, 9, -9, 1.7, 1.5], [9, -9, 9, -3, 1.5, 1], [-5, 9, -4, 9, 5, 4.4], [0, 8, 0, -13, 1.6, 1.6]],
+    bolt: rest(0, 0, 2.6, [[6, -15, -5, 2, 1.3, 3.2], [-5, 2, 6, -1, 2.9, 2.9], [6, -1, -5, 15, 3.2, 1.1]])
   };
-  var limbs = [], shape = 'drop', kind = 'drop', hug = null, over = null, i2, k2;
+  var shape = 'drop', kind = 'drop', hug = null, over = null, i2, k2;
   for (i2 = 0; i2 < 6; i2++) { limbs.push([]); for (k2 = 0; k2 < 6; k2++) limbs[i2].push({ x: SHAPE.drop[i2][k2], v: 0 }); }
   function P2(x, y) { return { x: { x: x || 0, v: 0 }, y: { x: y || 0, v: 0 } }; }
   function follow(o, x, y, k, c, dt) { M.pull(o.x, x, k, c, dt); M.pull(o.y, y, k, c, dt); }
@@ -167,13 +189,14 @@
 
   /* ---------- what is under it ---------- */
   function meet(el) {
+    A.me.over = el; A.me.text = !!(el && el.closest && el.closest('p,li,td,th,dd,dt,label'));
     var t = el && el.closest ? el.closest('input,.pit span,a,button,.nest') : null; if (t === over) return; over = t; hug = null; kind = 'drop'; if (!t) return;
     if (t.matches('input')) kind = 'beam';
     else if (t.matches('.pit span')) kind = 'hand';
     else if (t.matches('.nest,.sw,[aria-selected=true]')) kind = 'drop';                 // here it meets other metal and bonds with it instead
     else if (t.matches('.idx a')) kind = 'tip';
     else {
-      var b = t.getBoundingClientRect(); kind = t.matches('.dock') ? 'tip' : /^(mailto|tel)/.test(t.getAttribute('href') || '') || t.id === 'copy' ? 'heart' : 'ball';
+      var b = t.getBoundingClientRect(); kind = t.matches('.dock') ? 'tip' : t.id === 'sound' ? 'note' : t.id === 'send' ? 'bolt' : /^(mailto|tel)/.test(t.getAttribute('href') || '') || t.id === 'copy' ? 'heart' : 'ball';
       if (b.width < 660 && b.height < 130) {
         var c = getComputedStyle(t), text = !t.matches('.btn,.chip,.dock,.sound,.seg button,.askform button'); hug = { el: t, x: text ? 11 : 6, y: text ? 6 : 6, r: text ? 999 : (parseFloat(c.borderTopLeftRadius) || 0) + 6 };
         if (ring.t < .3) { edge[0].x = edge[1].x = x; edge[2].x = edge[3].x = y; edge.forEach(function (e) { e.v = 0; }); }
@@ -182,9 +205,25 @@
   }
   window.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') meet(e.target); }, { passive: true });
   document.addEventListener('pointerover', function (e) { if (e.pointerType !== 'touch') meet(e.target); }, { passive: true });
-  window.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch') return; down = true; jelly = 1; resting = 0; if (stage === 'live') splash(4, 300); }, { passive: true });
-  ['pointerup', 'pointercancel', 'blur'].forEach(function (k) { window.addEventListener(k, function () { if (down) { down = false; jelly = Math.max(jelly, .7); } }, { passive: true }); });
-  document.addEventListener('input', function (e) { if (e.target === over || document.activeElement === e.target) { jelly = Math.max(jelly, .5); belly.y.v -= 160; } });
+  var hand = { x: 0, y: 0, on: false, t: -99 }, since = 0, tapped = -9, holding = false, there = true, fat = { x: 0, v: 0 }, fly = null;
+  window.addEventListener('pointerdown', function (e) {
+    if (!touch && e.pointerType === 'touch') return;
+    if (touch) { hand.x = e.clientX; hand.y = e.clientY; hand.t = T.t; hand.on = true; meet(e.target); }
+    down = true; since = T.t; holding = false; jelly = 1; resting = 0; if (stage === 'live') splash(4, 300);
+  }, { passive: true });
+  ['pointerup', 'pointercancel', 'blur'].forEach(function (k) { window.addEventListener(k, function () {
+    if (!down) return; down = false; jelly = Math.max(jelly, .7); if (stage !== 'live') return;
+    if (holding) tell('let go', x, y); else if (k === 'pointerup') { tell(T.t - tapped < .36 ? 'double' : 'tap', x, y); tapped = T.t; }
+  }, { passive: true }); });
+  if (touch) { window.addEventListener('touchmove', function (e) { var p = e.touches[0]; hand.x = p.clientX; hand.y = p.clientY; hand.t = T.t; hand.on = true; }, { passive: true }); ['touchend', 'touchcancel'].forEach(function (k) { window.addEventListener(k, function () { hand.on = false; }, { passive: true }); }); }
+  /* on a touch screen: just above the finger, or else on its seat */
+  function glide(dt) {
+    var near = hand.on || T.t - hand.t < 1.4, s = A.seat, gx = near ? hand.x : s ? s.x : T.W - 30, gy = near ? hand.y - 58 : s ? s.y : T.H * .56, i = Math.ceil(dt / .012), h = dt / i;
+    if (!A.page) { gx = T.clamp(gx, 24, T.W - 24); gy = T.clamp(gy, 84, T.H - 96); } if (!fly) { fly = [0, 0]; x = T.W * .7; y = -40; }
+    while (i--) { fly[0] += ((gx - x) * 62 - fly[0] * 11) * h; fly[1] += ((gy - y) * 62 - fly[1] * 11) * h; x += fly[0] * h; y += fly[1] * h; }
+    if (hug && !hand.on && T.t - hand.t > .5) { hug = over = null; kind = 'drop'; }
+  }
+  document.addEventListener('input', function (e) { tell('key'); if (e.target === over || document.activeElement === e.target) { jelly = Math.max(jelly, .5); belly.y.v -= 160; } });
 
   function heart() { return [x + SHAPE.drop[0][2] + D.x, y + SHAPE.drop[0][3] + D.y]; }                    // the middle of its body
   function crumb(a, b, va, vb, r) { if (crumbs.length < 9) crumbs.push({ x: a, y: b, vx: va, vy: vb, r: r, age: 0, way: null }); }
@@ -200,7 +239,9 @@
       var b = el.getBoundingClientRect(), dx, dy, d; if (!b.width || b.bottom < 0 || b.top > T.H) return;
       dx = T.clamp(h[0], b.left, b.right) - h[0]; dy = T.clamp(h[1], b.top, b.bottom) - h[1]; d = Math.hypot(dx, dy); if (d < best && d > 8) { best = d; brain.dx = dx / d; brain.dy = dy / d; }
     });
-    if (pick < .4) { brain.act = 'look'; brain.len = 1.5; }
+    if (A.pals.length && pick * 7 % 1 < .7) { best = 1e6; A.pals.forEach(function (b) { var dx = b.x - h[0], dy = b.y - T.y - h[1], d = Math.hypot(dx, dy); if (d > 12 && d < best) { best = d; brain.dx = dx / d; brain.dy = dy / d; } }); }      // more often it reaches for a friend
+    if (pick < .32) { brain.act = 'look'; brain.len = 1.5; }
+    else if (pick < .45) { brain.act = 'split'; brain.len = .8; jelly = Math.max(jelly, .6); }                 // it nearly becomes two
     else if (pick < .75) {                                                                                   // a piece of it goes for a walk and comes home
       brain.act = 'walk'; brain.len = 2.6; crumb(h[0], h[1], brain.dx * 90, brain.dy * 90, 4); var c = crumbs[crumbs.length - 1], w = Math.atan2(brain.dy, brain.dx);
       if (c) c.way = [0, 1, 2].map(function (i) { var g = w + [0, .9, 2.2][i] * (pick < .57 ? 1 : -1), l = [44, 58, 40][i]; return [Math.cos(g) * l, Math.sin(g) * l]; });
@@ -241,7 +282,7 @@
     if (stage === 'bite') {
       shape = clock < .2 ? 'open' : 'shut'; bait.style.transform = 'translate(' + x + 'px,' + y + 'px) rotate(' + Math.min(0, -(clock - .14) * 120) + 'deg) scale(' + (1 - .45 * T.smooth((clock - .16) / .22)) + ')';
       if (clock > .4) { stage = 'gulp'; clock = 0; bait.remove(); jelly = 1.4; sing(function (s) { s.note(2, .8); s.tick(); }); }
-    } else if (stage === 'gulp') { shape = 'gulp'; if (clock > .3) { stage = 'live'; resting = .01; splash(4, 330); jelly = 1.2; } }
+    } else if (stage === 'gulp') { shape = 'gulp'; if (clock > .3) { stage = 'live'; resting = .01; splash(4, 330); jelly = 1.2; tell('born', x, y); } }
   }
 
   /* ---------- one frame of its life ---------- */
@@ -249,16 +290,20 @@
     if (lost) return;
     if (T.tired) { if (stage !== 'off') { stage = 'off'; root.classList.remove('fluid'); bait.remove(); ring.t = 0; A.me.on = false; } return; }        // a computer that can't keep up gets its arrow back
     if (stage === 'off') return;
-    if (stage === 'wait' || stage === 'hang' || stage === 'fall') { surround(T.py + T.y, dt); hunt(dt); if (stage !== 'bite') return; }
+    if (touch) { if (!root.classList.contains('loaded')) return; glide(dt); if (stage === 'wait') { stage = 'live'; tell('born', x, y); } }
+    var base = n; if (stage === 'wait' || stage === 'hang' || stage === 'fall') { surround(T.py + T.y, dt); hunt(dt); if (stage !== 'bite') return; }
     if (stage !== 'live') clock += dt;
-    x = T.px; y = T.py; var i, j, a, k, c, h, moved = Math.hypot(x - lx, y - ly), fast, free = kind === 'drop' && stage === 'live', here = T.pointer;
+    if (!touch) { x = T.px; y = T.py; } var i, j, a, k, c, h, moved = Math.hypot(x - lx, y - ly), fast, free = kind === 'drop' && stage === 'live', here = touch || T.pointer;
+    if (stage === 'live' && here !== there) { there = here; tell(here ? 'back' : 'leave', x, y); }
+    if (down && !holding && T.t - since > .35) { holding = true; tell('hold', x, y); }
+    belly.x.v += nudge[0]; belly.y.v += nudge[1]; nudge[0] = nudge[1] = 0;
     vx = T.damp(vx, (x - lx) / dt, 16); vy = T.damp(vy, (y - ly) / dt, 16); lx = x; ly = y; fast = Math.hypot(vx, vy);
-    if (moved > .5) { if (asleep) { asleep = false; startled = .16; jelly = 1.3; splash(3, 260); } resting = 0; } else resting += dt;
+    if (moved > .5) { if (asleep) { asleep = false; startled = .16; jelly = 1.3; splash(3, 260); tell('wake', x, y); } resting = 0; } else resting += dt;
     life = T.damp(life, here ? 1 : 0, here ? 13 : 16); surround(y + T.y, dt); jelly = T.damp(jelly, 0, 3.1); wob = .15 + .85 * jelly; press = T.damp(press, down ? 1 : 0, 20); startled -= dt;
     if (window.Grown) life *= 1 - T.smooth(Grown.pull * 1.2);                                               // among the big letters it is one with them (metal.js takes over)
 
     /* shaken hard, it comes apart for a moment */
-    k = vx > 420 ? 1 : vx < -420 ? -1 : 0; if (k && k !== side) { side = k; turns.push(T.t); while (turns[0] < T.t - .8) turns.shift(); if (turns.length > 5) { turns.length = 0; jelly = 1.6; splash(6, 460); } }
+    k = vx > 420 ? 1 : vx < -420 ? -1 : 0; if (k && k !== side) { side = k; turns.push(T.t); while (turns[0] < T.t - .8) turns.shift(); if (turns.length > 5) { turns.length = 0; jelly = 1.6; splash(6, 460); tell('shake', x, y); } }
 
     /* the body hangs behind the tip and is drawn after it, faster than you see; scrolling blows through it */
     wind = T.damp(wind, T.clamp(-T.vy * .011, -18, 18), 7);
@@ -268,19 +313,19 @@
     var thin = 1 / Math.sqrt(1 + k / 60);
 
     if (stage === 'live') {
-      think(dt); attract(dt); asleep = resting > 9 && free && !bond.on;
-      shape = startled > 0 ? 'star' : asleep ? 'puddle' : kind === 'hand' ? (down ? 'fist' : 'hand') : kind === 'drop' ? (brain.act === 'stretch' ? (brain.t < .55 ? 'tall' : 'flat') : 'drop') : kind;
+      think(dt); attract(dt); k = asleep; asleep = resting > 14 && free && !bond.on; if (asleep && !k) tell('sleep', x, y); k = Math.hypot(D.x, D.y);
+      shape = startled > 0 ? 'star' : worn.t > T.t && kind === 'drop' ? worn.s : asleep ? 'puddle' : kind === 'hand' ? (down ? 'fist' : 'hand') : kind === 'drop' ? (brain.act === 'stretch' ? (brain.t < .55 ? 'tall' : 'flat') : brain.act === 'split' && brain.t < .6 ? 'split' : touch ? 'pet' : 'drop') : kind;
     } else swallow();
 
     /* the shape it is in, and the way it goes from one to the next: every limb on its own springs */
-    var to = SHAPE[shape], quick = stage === 'bite' ? 620 : 330, damp = stage === 'bite' ? 34 : 21, size = life * (1 - .16 * press), loose = shape === 'drop' || shape === 'flat' || shape === 'tall' || shape === 'gulp' ? 1 : .2, breath = Math.sin(T.t * (asleep ? 1.5 : 2.6));
+    var to = SHAPE[shape], quick = stage === 'bite' ? 620 : 330, damp = stage === 'bite' ? 34 : 21, size = life * (1 - .16 * press), loose = shape === 'drop' || shape === 'flat' || shape === 'tall' || shape === 'gulp' || shape === 'pet' || shape === 'split' ? 1 : .2, breath = Math.sin(T.t * (asleep ? 1.5 : 2.6));
     for (i = 0; i < 6; i++) for (j = 0; j < 6; j++) M.pull(limbs[i][j], to[i][j], quick, damp, dt);
     lift = T.damp(lift, (asleep ? 1.5 : shape === 'ball' || shape === 'beam' || shape === 'heart' ? 5 : 9) * (1 - .75 * press) + Math.min(9, fast * .006), 12);
     var beat = shape === 'heart' ? 1 + .13 * Math.pow(Math.max(0, Math.sin(T.t * 6.4)), 6) + .08 * Math.pow(Math.max(0, Math.sin(T.t * 6.4 - 1.1)), 6) : 1, pullx = loose * bond.dx * (bond.on ? 7 : 9 * bond.reach), pully = loose * bond.dy * (bond.on ? 7 : 9 * bond.reach);
     for (i = 0; i < 6; i++) {
       c = limbs[i]; k = loose === 1 && i === 0 ? 0 : loose; a = loose === 1 && i === 1 ? 1 : 0;                         // the first limb starts at the tip, the second ends in the tail
       limb(x + (c[0].x * beat + D.x * k) * size + pullx * (k ? 1 : 0), y + (c[1].x * beat + (D.y + wind) * k) * size + pully * (k ? 1 : 0), x + (c[2].x * beat + D.x * loose + E.x * a) * size + pullx, y + (c[3].x * beat + (D.y + wind * (1 + .6 * a)) * loose + E.y * a) * size + pully,
-        Math.max(0, c[0 + 4].x * beat) * size * (k ? thin : 1), Math.max(0, c[5].x * beat + (loose === 1 ? .5 * breath : asleep ? .7 * breath : 0)) * size * (loose === 1 ? thin : 1), shape === 'beam' || shape === 'tip' || shape === 'heart' || shape === 'hand' ? 2 : 4.4, lift);
+        Math.max(0, c[0 + 4].x * beat) * size * (k ? thin : 1), Math.max(0, c[5].x * beat + (loose === 1 ? .5 * breath : asleep ? .7 * breath : 0)) * size * (loose === 1 ? thin : 1), shape === 'beam' || shape === 'tip' || shape === 'heart' || shape === 'hand' || shape === 'note' || shape === 'bolt' ? 2 : 4.4, lift);
     }
     h = [x + (limbs[0][2].x + D.x) * size + pullx, y + (limbs[0][3].x + D.y + wind) * size + pully];
 
@@ -298,6 +343,9 @@
       else { c.x = T.damp(c.x, h[0] - x + Math.cos(a) * k * size, 22); c.y = T.damp(c.y, h[1] - y + Math.sin(a) * k * size, 22); c.r = T.damp(c.r, loose === 1 && stage === 'live' ? 4.3 : 0, 9); }
       ball(x + c.x, y + c.y, c.r * life * thin, ring.t > 1 ? 3.4 : 5.2, lift);
     }
+
+    M.pull(fat, fatter, 210, 13, dt); if (fat.x > .5) ball(h[0], h[1], fat.x * life, 6, lift + 4);
+    if (arm[2] > 1) { limb(h[0], h[1], h[0] + arm[0] * arm[2], h[1] + arm[1] * arm[2], 5.6 * size, 2.6 * size, 4.4, lift); arm[2] = 0; }
 
     /* curious: it reaches out for whatever is near, wriggling */
     if (brain.act === 'look') { k = Math.sin(Math.PI * T.clamp(brain.t / brain.len)) * 27 * size; a = Math.sin(T.t * 11) * .22; limb(h[0], h[1], h[0] + (brain.dx * Math.cos(a) - brain.dy * Math.sin(a)) * k, h[1] + (brain.dy * Math.cos(a) + brain.dx * Math.sin(a)) * k, 5.4 * size, 2.3 * size, 4.4, lift); }
@@ -320,6 +368,8 @@
       ball(c.x, c.y, c.r * life, 3.6, lift + 3);
       if (c.r < .4 || (c.age > (c.way ? 2.1 : .3) && Math.hypot(h[0] - c.x, h[1] - c.y) < 11) || c.age > 5) { crumbs.splice(i, 1); jelly = Math.max(jelly, .35); }
     }
-    A.me.x = h[0]; A.me.y = h[1]; A.me.on = life > .3 && kind !== 'beam'; A.me.press = press;
+    k = 100 * Math.round(8 * tint); a = A.page ? T.y : 0; for (i = base; i < n; i++) { if (up[i] >= 0) mat[i * 4 + 3] += k; seg[i * 4 + 1] += a; seg[i * 4 + 3] += a; }
+    c = A.me; c.x = h[0]; c.y = h[1]; c.tx = x; c.ty = y; c.on = life > .3 && kind !== 'beam'; c.here = here && stage === 'live'; c.press = press; c.held = holding && down ? T.t - since : 0;
+    c.vx = vx; c.vy = vy; c.speed = fast; c.rest = resting; c.asleep = asleep; c.kind = kind; c.shape = shape; c.hug = ring.t > 1 ? ring : null; ring.y += a;
   }, 13);
 })();

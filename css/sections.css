@@ -144,11 +144,14 @@ html{transition:--volt .7s linear}
 .sound .b{display:flex;gap:3px;height:20px;align-items:center}
 .sound i{width:3px;height:20px;border-radius:2px;background:currentColor;transform:scaleY(.2)}
 .sound.met{width:48px;padding:0;justify-content:center}.sound.met .t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (min-width:761px){.sound.tight{width:48px;padding:0;justify-content:center}.sound.tight .t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 .sound[aria-pressed=false].met{background:#191c15;color:#f3f3ea;box-shadow:inset 0 0 0 1.5px rgba(243,243,234,.5)}
 html:not(.js) .sound{display:none}
 @media (max-width:760px){.sound{top:24%;height:44px}.sound.met{width:44px}}
 
-/* ---------- magic: a name made of sparks ---------- */
+/* ---------- magic: a name grown in liquid metal ---------- */
+@font-face{font-family:Xeno;src:url(../fonts/xeno.woff2) format('woff2');font-display:block}
+.magic .seat{position:absolute;left:50%;top:calc(96px + clamp(30px,3.6vw,54px));width:120px;height:20px;transform:translateX(-50%);pointer-events:none}
 .magic{position:relative;height:100vh;height:100svh;min-height:560px;overflow:hidden;background:#000;--surface:#000}
 .magic canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
 .magic h2{position:absolute;left:0;right:0;top:88px;padding:0 var(--pad);text-align:center;font-size:clamp(30px,3.6vw,54px)}

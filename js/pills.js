@@ -1,9 +1,12 @@
 /* What you get, as pills that drop into the lime band. Drag and throw them; on a phone, tap to flick. */
 (function () {
-  var COLOURS = ['#ff9b54', '#9fd3e6', '#ff8fab', '#ffc531', '#c8f31d'], band = document.querySelector('.field'), blasts = 0, launch = null;
+  var COLOURS = ['#ff9b54', '#9fd3e6', '#ff8fab', '#ffc531', '#c8f31d'], band = document.querySelector('.field'), blasts = 0, launch = null, charging = false;
   document.getElementById('send').addEventListener('click', function () {
     band.style.setProperty('--band', COLOURS[blasts++ % COLOURS.length]);
-    if (launch) launch();
+    if (!launch || charging) return;
+    if (!window.Sound || !Sound.on) return launch();
+    charging = true; Sound.launch(3400); var shake = setInterval(launch, 70, true);   // with sound on the engines gather first, and the pills tremble
+    setTimeout(function () { clearInterval(shake); charging = false; launch(); }, 1420);
   });
   var pit = document.getElementById('pit'), pills = [].slice.call(pit.children);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { pit.classList.add('rest'); return; }
@@ -67,9 +70,9 @@
         if (speed > 1.6) Sound.knock(speed, pills[bodies.indexOf(b.parent)].offsetWidth);
       });
     });
-    launch = function () {
-      if (window.Sound) Sound.boom();
+    launch = function (tremble) {
       wake();
+      if (tremble) return bodies.forEach(function (b, i) { M.Body.setVelocity(b, { x: b.velocity.x + (Math.random() - .5) * 1.4, y: b.velocity.y - Math.random() * .9 }); });
       bodies.forEach(function (b, i) {
         var side = b.position.x / W - .5;
         M.Body.setVelocity(b, { x: side * 16 + ((i * 7) % 5 - 2) * 2, y: -(H < 400 ? 21 : 25) - (i * 5) % 9 });

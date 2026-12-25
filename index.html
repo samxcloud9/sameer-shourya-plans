@@ -19,7 +19,7 @@
 <script>document.documentElement.className+=' js'</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Mona+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Mona+Sans:wght@400;500;600;700&family=Unbounded:wght@400;500&display=swap">
 <style>
 :root{
   --surface:#191c15; --raised:#23271e; --ink:#f3f3ea; --muted:#b8b9ab; --subtle:#94958a;
@@ -423,8 +423,9 @@ td.no{color:var(--subtle)}
 </section>
 
 <section class="magic" id="magic" data-sec aria-labelledby="magicH">
-  <canvas aria-hidden="true"></canvas>
+  <canvas id="grown" aria-hidden="true"></canvas>
   <h2 class="impact" id="magicH">Now put your name on it.</h2>
+  <span class="seat" aria-hidden="true"></span>
   <form id="bizForm"><label class="sr" for="biz">Your business name</label><input id="biz" maxlength="28" autocomplete="organization" placeholder="Type your business name"><a class="btn" id="bizGo" href="mailto:sameershourya22@gmail.com?subject=Let%E2%80%99s%20build%20my%20site"><span class="roll"><span id="bizT" data-t="Build my site">Build my site</span></span><span class="tile"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></span></a></form>
 </section>
 
@@ -747,12 +748,13 @@ td.no{color:var(--subtle)}
   }
 })();
 </script>
+<script src="js/tick.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/liquid.js"></script>
 <script src="js/reel.js"></script>
 <script src="js/letters.js"></script>
 <script src="js/assistant.js"></script>
-<script src="js/sparks.js"></script>
+<script src="js/metal.js"></script>
 <script src="js/finder.js"></script>
 <script src="js/pills.js"></script>
 <script src="js/peek.js"></script>

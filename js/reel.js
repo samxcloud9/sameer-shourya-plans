@@ -36,12 +36,13 @@
     img.style.transform = 'translate(' + (x + w / 2 - W / 2) + 'px,' + (y + h / 2 - H / 2) + 'px) scale(' + Math.max(w / W, h / H) * zoom + ')';
   }
 
+  var passed = 0;
   function draw() {
     var W = stage.clientWidth, H = stage.clientHeight, box = stage.getBoundingClientRect();
     var s = reduce ? 0 : Math.max(0, -hero.getBoundingClientRect().top / H), end = START + step * (n - 1) + .35;
     if (Math.abs(s - lastS) > .0005) { wave = Math.min(1, wave + Math.abs(s - lastS) * 1.6); wake(); }
     lastS = s;
-    if (s > end + 1) { if (window.Sound) Sound.reel(0, 0, 0, false, false, 0); paint('#c8f31d'); root.classList.remove('in-reel'); dock.classList.remove('on'); return; }
+    if (s > end + 1) { if (window.Sound) Sound.reel(0, 0, 0, false); paint('#c8f31d'); root.classList.remove('in-reel'); dock.classList.remove('on'); return; }
     var opened = shots.map(function (_, i) {
       return i ? ease(clamp((s - START - (i - 1) * step) / (step * .8))) : ease(clamp((s - .06) / .9));
     });
@@ -67,7 +68,7 @@
       var c = windowOf(i); look(i, c[0], c[1], c[2], c[3], c[4], 1 + .14 * (opened[i + 1] || 0), W, H);
     });
 
-    if (window.Sound) Sound.reel(site(front), opened[front], wave, s > .1 && s < end + .1, drop.r > 8, drop.y / H);
+    if (window.Sound) { Sound.reel(site(front), Math.sin(Math.PI * opened[front]), wave, s > .1 && s < end + .1); if (top !== passed) { passed = top; Sound.pass(.35 + wave * .6); } }
     root.classList.toggle('in-reel', s > .62 && s < end + .25);
     dock.classList.toggle('on', s > .8 && s < end + .1);
     paint(s < end + .1 && (s > .3 || first) ? shots[site(top)].dataset.colour : '#c8f31d');

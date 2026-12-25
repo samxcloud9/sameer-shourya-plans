@@ -1,6 +1,6 @@
-/* What you get, as pills that drop into the lime band. Drag and throw them; on a phone, tap to flick. */
+/* What you get, as pills that drop into the band. Drag and throw them; on a phone, tap to flick. */
 (function () {
-  var COLOURS = ['#ff9b54', '#9fd3e6', '#ff8fab', '#ffc531', '#c8f31d'], band = document.querySelector('.field'), blasts = 0, launch = null, charging = false;
+  var COLOURS = ['#ffc65c', '#ff94b8', '#b9a8ff', '#7fd8ff', '#ff9a6c'], band = document.querySelector('.field'), blasts = 0, launch = null, charging = false;
   document.getElementById('send').addEventListener('click', function () {
     band.style.setProperty('--band', COLOURS[blasts++ % COLOURS.length]);
     if (!launch || charging) return;
@@ -73,6 +73,7 @@
     launch = function (tremble) {
       wake();
       if (tremble) return bodies.forEach(function (b, i) { M.Body.setVelocity(b, { x: b.velocity.x + (Math.random() - .5) * 1.4, y: b.velocity.y - Math.random() * .9 }); });
+      window.dispatchEvent(new Event('blast'));
       bodies.forEach(function (b, i) {
         var side = b.position.x / W - .5;
         M.Body.setVelocity(b, { x: side * 16 + ((i * 7) % 5 - 2) * 2, y: -(H < 400 ? 21 : 25) - (i * 5) % 9 });

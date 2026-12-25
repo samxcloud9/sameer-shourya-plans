@@ -266,6 +266,8 @@
     if (on && t - steered > .07) { steered = t; wake *= .955; steer(); }
     if (still && loud < .004) { awake = false; loud = 0; }
   }, 5);
+  /* it says what it does on the first screen, then shrinks to its bars so it covers nothing */
+  window.addEventListener('scroll', function () { button.classList.toggle('tight', window.scrollY > innerHeight * .4); }, { passive: true });
   button.addEventListener('click', function () { set(!on); });
   document.addEventListener('visibilitychange', function () {
     if (!ctx || !on) return; clearTimeout(rest);

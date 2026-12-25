@@ -11,9 +11,15 @@ window.Liquid = function (canvas, pictures) {
     float melt(float a, float b, float k) { float h = clamp(.5 + .5 * (b - a) / k, 0., 1.); return mix(b, a, h) - k * h * (1. - h); }
     float wob(vec2 p) { return wave * (sin(p.x * .021 + time * 5.) + sin(p.y * .027 - time * 4.) + sin((p.x + p.y) * .013 + time * 3.)) * 5.; }
     float lens(vec2 p) { return box(p - boxB.xy, boxB.zw, rB); }
-    float bead(vec2 p) { return length(p - drop) - dropR; }
+    float bead(vec2 p) { vec2 q = (p - drop) * 2.3 / max(dropR, 1.); return length(p - drop) - dropR * (1. + .02 * (sin(q.x + time * 1.6) + sin(q.y * 1.2 - time * 1.3))); }
     float shape(vec2 p) { float d = lens(p); if (dropR > 1.) d = melt(d, bead(p), 70.); return d + wob(p) * (1. - openB); }
     vec2 cover(vec2 p, vec2 im) { float s = max(size.x / im.x, size.y / im.y); return vec2((p.x - size.x * .5) / (im.x * s) + .5, p.y / (im.y * s)); }
+    vec3 film(float x) { vec3 s = sin(3.1416 * x * vec3(1., 1.222, 1.444)); return s * s; }
+    vec3 metal(vec2 n, float l, vec2 p) { // polished liquid metal: a soft sky above, black in the middle, oil colours at the edge
+      float v = n.y + .22 * n.x * n.x; vec3 f = film(.5 + .4 * sin(p.x * .009 + p.y * .012 - time * .4) + (1. - l) * 3.5);
+      vec3 c = vec3(.015) + smoothstep(.04, .52, v + vec3(-.02, 0., .02)) * (1. - smoothstep(.63, .7, v)) + smoothstep(.45, .8, abs(n.x)) * (1. - smoothstep(.2, .7, abs(n.y))) * .7;
+      return 1. - exp(-(c + smoothstep(.72, .96, l) * mix(f, vec3(1.), .24) * (.8 + .4 * n.y) + smoothstep(.3, .7, -n.y) * .3 * f) * 1.9);
+    }
     void main() {
       vec2 p = vec2(gl_FragCoord.x, size.y * dpr - gl_FragCoord.y) / dpr;
       float d = shape(p), e = 1.5;
@@ -33,8 +39,13 @@ window.Liquid = function (canvas, pictures) {
       vec3 c = vec3(texture2D(B, cover(seen - push * .93, imB)).r, texture2D(B, cover(seen - push, imB)).g, texture2D(B, cover(seen - push * 1.08, imB)).b);
       float shine = pow(max(dot(n, normalize(vec2(-.5, -.85))), 0.), 3.) + .45 * pow(max(dot(n, normalize(vec2(.6, .8))), 0.), 5.);
       c += shine * edge * edge * .42;
-      float line = mix(clamp(boxB.w * .055, 2.5, 7.), 3., inBead);
-      c = mix(c, rim, smoothstep(-line - .7, -line + .7, d) * live);
+      /* the drop is mercury: the site shows in it as in a mirror ball, upside down */
+      float deep = clamp(1. + d / max(dropR, 1.), 0., 1.); vec2 up = vec2(n.x, -n.y);
+      vec3 ball = metal(up * deep, deep, p) + texture2D(B, vec2(.5) - vec2(n.x, n.y) * deep * .42).rgb * .55 * (1. - deep * deep);
+      c = mix(c, ball, smoothstep(.45, .75, inBead));
+      /* and the window is held by a rolled rim of the same metal, touched by the site's colour */
+      float line = clamp(boxB.w * .1, 4., 13.), t = clamp(1. + 2. * d / line, -1., 1.);
+      c = mix(c, metal(up * t, abs(t), p) + rim * .22 * (1. - t * t), smoothstep(-line - .7, -line + .7, d) * live * (1. - smoothstep(.45, .75, inBead)));
       float inside = smoothstep(.7, -.7, d);
       gl_FragColor = mix(under, vec4(c, 1.), inside);
     }`;
@@ -76,6 +87,16 @@ window.Liquid = function (canvas, pictures) {
     gl.uniform1f(u('zoomA'), f.zoomA); gl.uniform1f(u('zoomB'), Math.max(.001, f.w / f.W, f.h / f.H)); gl.uniform1f(u('openB'), f.open);
     gl.uniform2f(u('drop'), f.dx, f.dy); gl.uniform1f(u('dropR'), f.dr); gl.uniform1f(u('wave'), f.wave); gl.uniform1f(u('time'), f.time);
     gl.uniform3f(u('rim'), f.rim[0] / 255, f.rim[1] / 255, f.rim[2] / 255);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    /* before anything opens only the pill and the drop are painted, so waiting costs next to nothing */
+    function patch(l, t, r, b) {
+      l = Math.max(0, Math.floor(l * dpr)); r = Math.min(w, Math.ceil(r * dpr)); t = Math.max(0, Math.floor(t * dpr)); b = Math.min(h, Math.ceil(b * dpr));
+      if (r > l && b > t) { gl.scissor(l, h - b, r - l, b - t); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    }
+    gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST);
+    if (f.a >= 0 || f.open > .3) return patch(0, 0, f.W, f.H);
+    var m = 40, p = [f.x - m, f.y - m, f.x + f.w + m, f.y + f.h + m], g = f.dr * 1.1 + m, q = [f.dx - g, f.dy - g, f.dx + g, f.dy + g];
+    if (f.dr <= 1) patch.apply(null, p);
+    else if (p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3]) patch(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[2], q[2]), Math.max(p[3], q[3]));
+    else { patch.apply(null, p); patch.apply(null, q); }
   };
 };

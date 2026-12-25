@@ -415,7 +415,6 @@
   function ask() { if (ready && on && act === 'rest' && !flat && !T.reduce && line.length) pour(); }
   sec.addEventListener('click', function (e) { var y = e.clientY + T.y - V.y; if (e.target === sec && y > zone.y - zone.h / 2 && y < zone.y + zone.h / 2) { if (blank) input.focus({ preventScroll: true }); else ask(); } });   // touch the metal: it asks for a name, or pours yours
 
-  var knob = $('sound'); if (knob) new IntersectionObserver(function (es) { knob.classList.toggle('tight', es[0].isIntersecting); }, { threshold: .35 }).observe(sec);   // the sound switch steps out of the metal's way
   T.measure(measure); T.add(step, 12); T.add(draw, 90); offer();
   var begun = false;
   function begin() {

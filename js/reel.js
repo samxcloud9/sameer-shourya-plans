@@ -5,8 +5,8 @@
   var hero = document.querySelector('.hero'), stage = hero.querySelector('.hero-in'), oval = document.getElementById('oval');
   var reel = document.getElementById('reel'), shots = [].slice.call(reel.querySelectorAll('.shot')), dock = document.getElementById('dock');
   var names = dock.querySelector('.names'), strip = names.firstElementChild, labels = [].slice.call(strip.children), n = shots.length;
-  var START = 1.2, small = matchMedia('(max-width:760px)'), step, last = -1, intro = 0, first = 0, colour = '', rim = [200, 243, 29];
-  var wave = 0, time = 0, running = false, before = 0, lastS = 0, drop = { x: 0, y: 0, tx: 0, ty: 0, r: 0, goal: 0 };
+  var START = 1.2, small = matchMedia('(max-width:760px)'), step, last = -1, intro = 0, first = 0, colour = '', LEAD = getComputedStyle(root).getPropertyValue('--lead').trim(), rim = hex(LEAD);
+  var wave = 0, time = 0, running = false, before = 0, lastS = 0, wide = '', drop = { x: 0, y: 0, tx: 0, ty: 0, r: 0, goal: 0 }, seat = { x: 0, y: 0, r: 0 }, idle = 1e3;
 
   function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function ease(t) { return t * t * (3 - 2 * t); }
@@ -24,7 +24,13 @@
   function size() {
     step = small.matches ? .6 : .68;
     hero.style.setProperty('--reel', reduce ? 1 : (1 + START + step * (n - 1) + .35).toFixed(2));
-    last = -1; draw();
+    /* where the drop hangs when no pointer is about: over the headline if there is room, or else at the end of its first line */
+    var b = stage.getBoundingClientRect(), line = hero.querySelector('h1 .ln'), l = line.getBoundingClientRect(), text = document.createRange(), nav = 72;
+    text.selectNodeContents(line); var room = stage.querySelector('.eyebrow').getBoundingClientRect().top - b.top - nav, right = text.getBoundingClientRect().right - b.left;
+    seat = room > 230 ? { x: b.width * .56, y: nav + room / 2 + 12, r: Math.min(b.width * .27, room / 2 - 44, 150) }
+      : { x: (right + b.width) / 2 + b.width * .03, y: Math.max(nav + 100, l.top - b.top + l.height / 2 - 14), r: Math.max(0, Math.min((b.width - right) / 2 - 44, b.height * .15)) };
+    if (drop.r < 1) { drop.x = seat.x; drop.y = seat.y; }
+    last = -1; draw(); wake();
   }
   function paint(c) { if (c !== colour) { colour = c; root.style.setProperty('--volt', c); } }
 
@@ -42,11 +48,12 @@
     var s = reduce ? 0 : Math.max(0, -hero.getBoundingClientRect().top / H), end = START + step * (n - 1) + .35;
     if (Math.abs(s - lastS) > .0005) { wave = Math.min(1, wave + Math.abs(s - lastS) * 1.6); wake(); }
     lastS = s;
-    if (s > end + 1) { if (window.Sound) Sound.reel(0, 0, 0, false); paint('#c8f31d'); root.classList.remove('in-reel'); dock.classList.remove('on'); return; }
+    if (s > end + 1) { if (window.Sound) Sound.reel(0, 0, 0, false); paint(LEAD); root.classList.remove('in-reel'); dock.classList.remove('on'); return; }
     var opened = shots.map(function (_, i) {
       return i ? ease(clamp((s - START - (i - 1) * step) / (step * .8))) : ease(clamp((s - .06) / .9));
     });
-    if (!reduce) oval.style.setProperty('--ow', (small.matches ? .92 : 1.4) + opened[0] * (small.matches ? .1 : .8) + 'em');
+    var ow = (small.matches ? .92 : 1.4) + opened[0] * (small.matches ? .1 : .8) + 'em';
+    if (!reduce && ow !== wide) oval.style.setProperty('--ow', wide = ow);
     var o = oval.getBoundingClientRect(), edge = liquid ? 0 : Math.max(3, o.height * .05), top = 0, front = 0;
     opened.forEach(function (k, i) { if (k > .5) top = i; if (k > 0) front = i; });
 
@@ -56,7 +63,7 @@
       w = mix((o.width - edge * 2) * intro, W, k); h = mix(o.height - edge * 2, H, k);
       return [mix(o.left - box.left + edge, 0, k), mix(o.top - box.top + edge, 0, k), w, h, h / 2 * (1 - Math.pow(k, 5))];
     }
-    var goal = s < .06 && !first ? [200, 243, 29] : hex(shots[site(front)].dataset.colour);
+    var goal = s < .06 && !first ? hex(LEAD) : hex(shots[site(front)].dataset.colour);
     if (liquid) {
       rim = rim.map(function (v, i) { return mix(v, goal[i], .12); });
       if (rim.some(function (v, i) { return Math.abs(v - goal[i]) > 2; })) wake();
@@ -71,7 +78,7 @@
     if (window.Sound) { Sound.reel(site(front), Math.sin(Math.PI * opened[front]), wave, s > .1 && s < end + .1); if (top !== passed) { passed = top; Sound.pass(.35 + wave * .6); } }
     root.classList.toggle('in-reel', s > .62 && s < end + .25);
     dock.classList.toggle('on', s > .8 && s < end + .1);
-    paint(s < end + .1 && (s > .3 || first) ? shots[site(top)].dataset.colour : '#c8f31d');
+    paint(s < end + .1 && (s > .3 || first) ? shots[site(top)].dataset.colour : LEAD);
     var now = site(top);
     if (now !== last) {
       last = now;
@@ -86,22 +93,29 @@
   function wake() { if (liquid && !running) { running = true; before = 0; requestAnimationFrame(frame); } }
   function frame(t) {
     var dt = before ? Math.min(50, t - before) / 16.7 : 1; before = t;
+    idle += dt; var alone = idle > 150, slow = Math.pow(alone && lastS < .02 ? .955 : .84, dt);
     if (lastS > .3) drop.goal = 0;
+    else if (alone) {                                        // scrolling draws it into the pill, which then opens
+      var k = ease(clamp(lastS / .22)), o = oval.getBoundingClientRect(), b = stage.getBoundingClientRect();
+      drop.tx = mix(seat.x + Math.sin(time * .7) * 9, o.left - b.left + o.width / 2, k); drop.ty = mix(seat.y + Math.sin(time * .9 + 1) * 13, o.top - b.top + o.height / 2, k);
+      drop.goal = seat.r * (1 - .7 * k);
+    }
     var px = drop.x, py = drop.y;
-    drop.x += (drop.tx - drop.x) * (1 - Math.pow(.84, dt)); drop.y += (drop.ty - drop.y) * (1 - Math.pow(.84, dt)); drop.r += (drop.goal - drop.r) * (1 - Math.pow(.9, dt));
+    drop.x += (drop.tx - drop.x) * (1 - slow); drop.y += (drop.ty - drop.y) * (1 - slow); drop.r += (drop.goal - drop.r) * (1 - Math.pow(.9, dt));
     wave = Math.min(1, wave * Math.pow(.955, dt) + Math.hypot(drop.x - px, drop.y - py) * .0012 * (drop.r > 2 ? 1 : 0)); time += .0167 * dt;
-    running = wave > .012 || Math.abs(drop.goal - drop.r) > .4 || Math.hypot(drop.tx - drop.x, drop.ty - drop.y) > .4;
+    running = lastS < .3 || wave > .012 || Math.abs(drop.goal - drop.r) > .4 || Math.hypot(drop.tx - drop.x, drop.ty - drop.y) > .4;
     draw();
     if (running) requestAnimationFrame(frame); else { wave = 0; draw(); }
   }
 
-  if (liquid && matchMedia('(pointer:fine)').matches) {
-    stage.addEventListener('pointermove', function (e) {
-      var b = stage.getBoundingClientRect(); drop.tx = e.clientX - b.left; drop.ty = e.clientY - b.top;
+  if (liquid) {
+    var chase = function (e) {
+      var b = stage.getBoundingClientRect(); idle = e.pointerType === 'touch' ? 90 : 0; drop.tx = e.clientX - b.left; drop.ty = e.clientY - b.top;
       if (drop.r < 1) { drop.x = drop.tx; drop.y = drop.ty; }
-      drop.goal = lastS < .3 && !e.target.closest('a,button') ? Math.min(120, b.height * .115) : 0; wake();
-    }, { passive: true });
-    stage.addEventListener('pointerleave', function () { drop.goal = 0; wake(); });
+      drop.goal = lastS < .3 && !e.target.closest('a,button') ? Math.min(120, b.height * .115, b.width * .2) : 0; wake();
+    };
+    stage.addEventListener('pointermove', chase, { passive: true }); stage.addEventListener('pointerdown', chase, { passive: true });
+    stage.addEventListener('pointerleave', function () { idle = 1e3; wake(); });
   }
   if (liquid) stage.addEventListener('click', function (e) {
     if (lastS > .3 || e.target.closest('a,button')) return;

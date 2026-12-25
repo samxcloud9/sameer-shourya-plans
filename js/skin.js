@@ -16,9 +16,11 @@ window.METAL = {
       vec3 f = film(.5 + .42 * (.5 + .5 * sin(p.x * .013 + p.y * .017 - time * .25)) + (1. - l) * 4.4);
       c += strip(-n.y, .44, .76, .09) * (1. - smoothstep(.3, .85, abs(n.x))) * (.16 * mix(f, vec3(.6, .5, 1.), .5) + .42 * air);
       c += smoothstep(.76, .95, l) * mix(f, vec3(1.), .24) * (.74 + .4 * n.y + .25 * abs(n.x));
+      c += air * smoothstep(.05, -.85, n.y) * .34 * (1. - .5 * l * l);                                                                   // the page itself, mirrored from below
+      c += lead * pow(max(0., dot(n, vec2(.66, -.75))), 5.) * smoothstep(.55, .98, l) * .6;                                              // and a warm light from behind
       c = 1. - exp(-c * 1.9);
       float lit = dot(vec3(n, sqrt(max(0., 1. - dot(n, n)))), vec3(-.41, .62, .67));      // the light itself, seen in it
-      c += smoothstep(.95, .995, lit) * .6;
+      c += smoothstep(.95, .995, lit) * .6 + smoothstep(.978, .998, dot(vec3(n, sqrt(max(0., 1. - dot(n, n)))), vec3(.5, -.35, .79))) * .2;
       return mix(c, lead * (.86 + .2 * n.y) * (1. - .25 * l * l * step(n.y, 0.)) + smoothstep(.9, .985, lit) * .8, hot);
     }`,
   /* the colour of a shadow on a surface: a deeper version of the surface, never plain black */

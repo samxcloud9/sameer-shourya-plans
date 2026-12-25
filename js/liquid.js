@@ -1,7 +1,8 @@
 /* Liquid glass for the reel. Draws up to two sites: one behind, and one inside a lens that bends, splits light at its
    edge and melts together with a drop that follows the pointer. The drop looks through the page at the site behind it. */
 window.Liquid = function (canvas, pictures) {
-  var gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance' });
+  var how = { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance' }, off = /[?&]gl=0/.test(location.search);
+  var gl = off ? null : canvas.getContext('webgl2', how), fine = !!gl; if (!gl && !off) gl = canvas.getContext('webgl', how);
   if (!gl) return null;
   var FRAG = `precision highp float;
     uniform vec2 size, imA, imB, drop; uniform vec4 boxB; uniform vec3 rim;
@@ -27,7 +28,7 @@ window.Liquid = function (canvas, pictures) {
       vec4 under = vec4(0.);
       if (hasA > .5) {
         vec2 q = (p - n * exp(-max(d, 0.) / 60.) * 38. * (1. - openB) - size * .5) / zoomA + size * .5;
-        under = vec4(texture2D(A, cover(q, imA)).rgb * (1. - .35 * exp(-max(d, 0.) / 90.) * (1. - openB)), 1.);
+        under = vec4(texture2D(A, cover(q, imA), -.6).rgb * (1. - .35 * exp(-max(d, 0.) / 90.) * (1. - openB)), 1.);
       }
       float live = 1. - pow(openB, 6.);
       float inBead = dropR > 1. ? clamp(.5 + .5 * (lens(p) - bead(p)) / 70., 0., 1.) : 0.;
@@ -42,7 +43,7 @@ window.Liquid = function (canvas, pictures) {
       vec2 seen = mix((p - boxB.xy) / zoomB + size * .5, (p - drop) * .8 + drop, inBead);
       float k = mix(1. / zoomB, 1., inBead);
       vec2 push = n * bend * k;
-      vec3 c = vec3(texture2D(B, cover(seen - push * .93, imB)).r, texture2D(B, cover(seen - push, imB)).g, texture2D(B, cover(seen - push * 1.08, imB)).b);
+      vec3 c = vec3(texture2D(B, cover(seen - push * .93, imB), -.6).r, texture2D(B, cover(seen - push, imB), -.6).g, texture2D(B, cover(seen - push * 1.08, imB), -.6).b);
       float shine = pow(max(dot(n, normalize(vec2(-.5, -.85))), 0.), 3.) + .45 * pow(max(dot(n, normalize(vec2(.6, .8))), 0.), 5.);
       c += shine * edge * edge * .42;
       /* the drop is mercury: the site shows in it as in a mirror ball, upside down */
@@ -71,17 +72,22 @@ window.Liquid = function (canvas, pictures) {
     var t = { tex: gl.createTexture(), w: 16, h: 10 };
     gl.bindTexture(gl.TEXTURE_2D, t.tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([25, 28, 21]));
-    function load() {
+    function load() {                                                           // unpacked away from the page's own thread, so that nothing stutters
+      var src = img.currentSrc; function ok(b) { if (src === img.currentSrc) put(b); if (b.close) b.close(); }
+      if (window.createImageBitmap) createImageBitmap(img).then(ok, function () { put(img); }); else put(img);
+    }
+    function put(pic) {
       gl.bindTexture(gl.TEXTURE_2D, t.tex); t.w = img.naturalWidth; t.h = img.naturalHeight;
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
-      [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]].forEach(function (x) { gl.texParameteri(gl.TEXTURE_2D, x[0], x[1]); });
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, pic);
+      [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, fine ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]].forEach(function (x) { gl.texParameteri(gl.TEXTURE_2D, x[0], x[1]); });
+      if (fine) gl.generateMipmap(gl.TEXTURE_2D);                              // so that a site stays crisp and calm when it is small
       window.dispatchEvent(new Event('letters'));
     }
     img.addEventListener('load', load); if (img.complete && img.naturalWidth) load();
     return t;
   });
   return function (f) {
-    var dpr = Math.min(window.devicePixelRatio || 1, f.W < 800 ? 2 : 1.5) * Tick.quality, w = Math.round(f.W * dpr), h = Math.round(f.H * dpr);
+    var dpr = Math.min(window.devicePixelRatio || 1, f.W < 800 ? 2 : 1.75) * Tick.quality, w = Math.round(f.W * dpr), h = Math.round(f.H * dpr);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     gl.viewport(0, 0, w, h);
     var b = looks[f.b];

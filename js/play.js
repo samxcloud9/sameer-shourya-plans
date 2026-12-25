@@ -14,7 +14,7 @@ window.Play = (function () {
   }
   function burst(v, x, y, fall) {                                            // everything flies out from x, y
     B.forEach(function (b, i) { var dx = b.x - x, dy = b.y - T.y - y, d = Math.hypot(dx, dy); if (d < 14) { dx = Math.cos(i * 2.4); dy = Math.sin(i * 2.4); d = 1; } d = v * rnd(.7, 1.3) / d; b.vx = dx * d; b.vy = dy * d; b.free = .13; b.fall = fall || 0; });
-    sing(function (s) { s.tick(); s.note(8 + (Math.random() * 5 | 0), .4); });
+    sing(function (s) { s.small(g.name === 'hide' ? 'chirp' : 'pop', g.name === 'hide' ? 17 : 8 + (Math.random() * 6 | 0), .12); s.note(8 + (Math.random() * 5 | 0), .35); });
   }
   function along(s) {                                                        // the place s px back on the way the pointer came
     for (var i = 1, p = trail[0] || [C.x, C.y], q, l; i < trail.length; i++) { q = trail[i]; l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; if (s <= l) return [p[0] + (q[0] - p[0]) * s / l, p[1] + (q[1] - p[1]) * s / l, (p[0] - q[0]) / l, (p[1] - q[1]) / l]; s -= l; p = q; }
@@ -63,7 +63,7 @@ window.Play = (function () {
     },
     five: function (i, o, t) {                                               // a queue of high fives
       var a = ((i / n * TAU - t * 1.25) % TAU + TAU) % TAU, k = Math.pow(T.clamp(1 - Math.min(a, TAU - a) / .34), 1.5), r = (76 - 56 * k) * S, c = Math.cos(g.a), s = Math.sin(g.a); a += g.a; put(o, C.x + Math.cos(a) * r, C.y + Math.sin(a) * r, 1 + .5 * k, 10 + 8 * k, 300);
-      if (k > .8 && g.hit !== i) { g.hit = i; A.push(-c * 170, -s * 170); A.jolt(.5); sing(function (x) { x.tick(); }); }
+      if (k > .8 && g.hit !== i) { g.hit = i; A.push(-c * 170, -s * 170); A.jolt(.5); sing(function (x) { x.small('pop', 9 + i % 5, .1); }); }
     },
     hide: function (i, o, t, b) { var v = veil, k = Math.pow(pos(Math.sin(T.t * 1.5 + b.p * 4)), 14), w = v.width / 2 - 8 + 18 * k, h = v.height / 2 - 8 + 18 * k, p = A.rim(v.left + v.width / 2, v.top + v.height / 2, w, h, 14, A.rim.round(w, h, 14) * (i + .5) / n); put(o, p[0], p[1], 1, 6, 150); },
     birds: function (i, o, t, b) { var s = sky.at[i % sky.at.length], hop = Math.pow(pos(Math.sin(T.t * .9 + b.p * 6)), 40) * 15; put(o, sky.x + s[0], sky.y + s[1] - R * (1 + 1.9 * (i / sky.at.length | 0)) - hop, 1.02, 3 + hop, 190, 2.2, 1.1); },
@@ -131,7 +131,7 @@ window.Play = (function () {
     /* what the games themselves need, frame by frame */
     if (g.name === 'tag') {
       if (!B[g.it]) { g.it = Math.random() * n | 0; g.prey = (g.it + 1) % n; g.next = 0; } b = B[g.it]; b.hot = 1; p = B[g.prey]; d = Math.hypot((p ? p.x : C.x) - b.x, (p ? p.y : C.y + T.y) - b.y);
-      if (d < (p ? 13 : 19) && T.t > g.next) { g.next = T.t + .35; i = g.it; if (p) g.it = g.prey; else { A.heat(.9); A.jolt(1); A.push((C.x - b.x) * 16, (C.y + T.y - b.y) * 16); g.it = (i + 3) % n; } g.prey = Math.random() < .22 ? -1 : (g.it + 1 + (Math.random() * (n - 2) | 0)) % n; if (g.prey === i) g.prey = -1; sing(function (s) { s.letter(7 + i % 9); }); }
+      if (d < (p ? 13 : 19) && T.t > g.next) { g.next = T.t + .35; i = g.it; if (p) g.it = g.prey; else { A.heat(.9); A.jolt(1); A.push((C.x - b.x) * 16, (C.y + T.y - b.y) * 16); g.it = (i + 3) % n; } g.prey = Math.random() < .22 ? -1 : (g.it + 1 + (Math.random() * (n - 2) | 0)) % n; if (g.prey === i) g.prey = -1; sing(function (s) { s.small('chirp', 15 + i % 4, .07); }); }
     } else if (g.name === 'juggle') { A.wear('flat', .15); if (Math.sin(T.t * 14.6) > .9) A.push(0, 46); }
     else if (g.name === 'five') A.reach(Math.cos(g.a), Math.sin(g.a), 16 + 3 * Math.sin(T.t * 8));
     else if (g.name === 'hide') { veil = g.el.getBoundingClientRect(); if (t > .8 && C.x > veil.left - 26 && C.x < veil.right + 26 && C.y > veil.top - 26 && C.y < veil.bottom + 26) g.end = 0; }      // found you
@@ -139,9 +139,9 @@ window.Play = (function () {
       b = sky.el.getBoundingClientRect(); sky.x = b.left; sky.y = b.top; d = Math.hypot(T.clamp(C.x, b.left + sky.at[0][0] - 70, b.left + sky.at[0][0] + 70) - C.x, b.top + sky.at[0][1] - 8 - C.y); if (b.top < 60 || b.top > T.H) g.end = 0;
       if (t > 1.2 && d < 34 && !T.touch && sp > 40) { burst(620, C.x, C.y); go('flock', 1.2); }                                                           // shoo
     } else if (g.name === 'eat') {
-      if (t > .4 && t < .76) A.wear('open', .08); else if (t >= .76 && t < .95) A.wear('shut', .08); if (t > .9 && !g.ate) { g.ate = 1; A.fat(15); A.jolt(1.3); sing(function (s) { s.note(2, .5); }); }
-      if (t > 2.1 && !g.spat) { g.spat = 1; A.fat(0); A.wear('open', .22); A.jolt(1.5); A.push(0, 420); b = B[0]; b.x = C.x; b.y = C.y - 14 + T.y; b.vx = rnd(-300, 300); b.vy = -1050; b.fall = 1500; b.free = .42; sing(function (s) { s.tick(); s.letter(12); }); } if (t > 2.1) B[0].hot = pos(1 - (t - 2.1) / 1.2);
-    } else if (g.name === 'tower') { A.wear('flat', .15); if (T.t > g.end - .9 && !g.fell) { g.fell = 1; B.forEach(function (b) { b.free = .75; b.fall = 1700; b.vx = rnd(-280, 280); b.vy = rnd(-320, -60); }); A.jolt(1.4); sing(function (s) { for (var i = 0; i < 4; i++) s.tick(); }); } }
+      if (t > .4 && t < .76) A.wear('open', .08); else if (t >= .76 && t < .95) A.wear('shut', .08); if (t > .9 && !g.ate) { g.ate = 1; A.fat(15); A.jolt(1.3); sing(function (s) { s.small('boing', 3, .15); }); }
+      if (t > 2.1 && !g.spat) { g.spat = 1; A.fat(0); A.wear('open', .22); A.jolt(1.5); A.push(0, 420); b = B[0]; b.x = C.x; b.y = C.y - 14 + T.y; b.vx = rnd(-300, 300); b.vy = -1050; b.fall = 1500; b.free = .42; sing(function (s) { s.small('pop', 14, .16); }); } if (t > 2.1) B[0].hot = pos(1 - (t - 2.1) / 1.2);
+    } else if (g.name === 'tower') { A.wear('flat', .15); if (T.t > g.end - .9 && !g.fell) { g.fell = 1; B.forEach(function (b) { b.free = .75; b.fall = 1700; b.vx = rnd(-280, 280); b.vy = rnd(-320, -60); }); A.jolt(1.4); sing(function (s) { s.small('boing', 5, .13); }); } }
     else if (g.name === 'gather') { A.fat(21 * T.clamp(t * 1.9) + 5 * T.clamp((t - 1) / 2)); A.jolt(.15 + T.clamp(t / 3)); if (t > 1.2) A.heat(T.clamp((t - 1.2) / 2)); if (t > 3.4) { A.fat(0); B.forEach(function (b) { b.x = C.x; b.y = C.y + T.y; }); burst(1500, C.x, C.y); g.t = T.t; } }      // it can't hold them for ever
     else if (g.name === 'dizzy') A.push(Math.sin(T.t * 9) * 34, 0); else if (g.name === 'nap' && t < 1.3 && Math.sin(t * 9) < .05) A.jolt(.5);
     else if (g.name === 'frame') g.b = peek.getBoundingClientRect();
@@ -153,7 +153,7 @@ window.Play = (function () {
     if (what === 'tap') { burst(640, C.x, C.y); if (!ONLY[g.name]) go('flock', 1.1); }
     else if (what === 'double') go('bloom', 1.6);
     else if (what === 'let go') { B.forEach(function (b) { b.x = C.x; b.y = C.y + T.y; }); burst(1350, C.x, C.y); go('flock', 1.5); }
-    else if (what === 'shake') { burst(900, C.x, C.y); dizzy = T.t + 3; }
+    else if (what === 'shake') { burst(900, C.x, C.y); dizzy = T.t + 3; sing(function (s) { s.small('boing', 6, .14); }); }
     else if (what === 'wake') { burst(700, C.x, C.y); go('flock', 1); }
     else if (what === 'leave') out = { x: x, y: y, t: T.t };
     else if (what === 'back') go('bloom', 1.6);

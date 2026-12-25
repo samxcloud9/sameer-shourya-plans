@@ -6,7 +6,7 @@
   var button = document.getElementById('sound'), Ctx = window.AudioContext || window.webkitAudioContext, T = window.Tick;
   if (!Ctx || !window.OfflineAudioContext || !window.StereoPannerNode || !window.ConstantSourceNode) { button.remove(); return; }
   var ctx, rate, master, hush, bus, send, ear, noise, sheet, marks = {}, near, far, rain, being, reedy, voices = [], knobs = {}, chord;
-  var S, on = false, awake = false, ready = false, rest, loud = 0, wake = 0, steered = 0, presses = 0, rung = 0, ground = 0, flying = 0, passed = 0, touched = 0;
+  var S, on = false, awake = false, ready = false, rest, loud = 0, wake = 0, steered = 0, presses = 0, rung = 0, ground = 0, flying = 0, passed = 0, touched = 0, squeak = 0;
   var LOUD = .66, want = { site: 0, open: 0, speed: 0, at: -9 }, hero = false, bloom = 0;
 
   /* A minor pentatonic: any two notes sound good together, so nobody can play this page wrong. Note 0 is A2. */
@@ -76,13 +76,22 @@
     var s = mode(o, at, f, .8, .014, .42); s.frequency.setValueAtTime(f * 1.4, at); s.frequency.exponentialRampToValueAtTime(f, at + .09);
     mode(o, at, f * 2, .22, .01, .26); mode(o, at, f * 3.01, .08, .008, .16); puff(o, at, 'lowpass', 420, .3, .09);
   }
+  function pop(o, at, f) { // a bubble: it rises as it closes
+    var s = mode(o, at, f, .7, .004, .16); s.frequency.setValueAtTime(f * .55, at); s.frequency.exponentialRampToValueAtTime(f * 1.5, at + .07); puff(o, at, 'bandpass', f * 2, .08, .02);
+  }
+  function chirp(o, at, f) { // two quick notes upwards: something small is pleased
+    [[0, 1, 1.42], [.1, 1.25, 1.9]].forEach(function (x) { var s = mode(o, at + x[0], f, .42, .012, .13); s.frequency.setValueAtTime(f * x[1], at + x[0]); s.frequency.exponentialRampToValueAtTime(f * x[2], at + x[0] + .075); });
+  }
+  function boing(o, at, f) { // a spring
+    var s = mode(o, at, f, .6, .006, .55), i; for (i = 0; i < 9; i++) s.frequency.linearRampToValueAtTime(f * (1 + .34 * Math.exp(-i * .32) * (i % 2 ? 1 : -1)), at + .01 + i * .045);
+  }
   function makeSheet() {
     var at = .05, list = [];
     function put(kind, f, long, draw) { (marks[kind] = marks[kind] || []).push({ f: f, at: at, long: long }); list.push([draw, at, f]); at += long + .06; }
     [196, 294, 440, 660, 990, 1480].forEach(function (f) { put('glass', f, 2, glass); });
     [131, 262, 523, 1047].forEach(function (f) { put('moon', f, 6.1, moon); });
     for (var i = 0; i < 8; i++) put('drop', pitch(19 + i), .22, drop);
-    put('touch', 98, .6, touch);
+    put('touch', 98, .6, touch); [330, 520, 820].forEach(function (f) { put('pop', f, .3, pop); }); [880, 1250].forEach(function (f) { put('chirp', f, .36, chirp); }); put('boing', 196, .7, boing);
     return bake(1, at, function (o) { list.forEach(function (x) { x[0](o, x[1], x[2]); }); });
   }
   /* A fixed set of voices: the oldest gives way softly, so no flood is ever louder or dearer than this. */
@@ -192,6 +201,9 @@
       if (!play() || ctx.currentTime - far.last < .05) return; far.last = ctx.currentTime;
       far.ring('moon', pitch(i), .24 * (volume === undefined ? .5 : volume), Math.sin(i * 2.4) * .45);
       if (!hero && ++rung % 5 === 0) ground = (ground + 1) % GROUND.length;
+    },
+    small: function (kind, i, v) { // the voices of the swarm: pop, chirp, boing
+      if (!play() || ctx.currentTime - squeak < .07) return; squeak = ctx.currentTime; near.ring(kind, pitch(i), v, Math.random() * 1.2 - .6);
     },
     knock: function (speed, width) { // two pills touching: long ones are low, short ones high
       if (!play() || ctx.currentTime - near.last < .028) return; near.last = ctx.currentTime;

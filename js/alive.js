@@ -55,6 +55,7 @@
     mat[i + 3] = lift < 0 ? lift : Math.min(99, lift) + 100 * Math.round(8 * (heat || 0));
   }
   function ball(x, y, r, k, lift, heat) { limb(x, y, x, y, r, r, k, lift, heat); }
+  function fine() { var one = window.devicePixelRatio || 1; return Math.min(2.25, one < 1.6 ? one * 1.5 : one); }      // small things deserve a finer grid than the screen's own
   function sheet(a, b, c, d) {                                              // makes room for a..c by b..d, in steps, so it is rarely resized
     var w = c - a, h = d - b, big = S.w > w * 2 + 192 || S.h > h * 2 + 192; S.loose = big ? S.loose + 1 : 0;
     if (w > S.w || h > S.h || S.loose > 420 || S.dpr !== dpr) {
@@ -67,6 +68,7 @@
       cv.style.transform = 'translate3d(' + S.x + 'px,' + S.y + 'px,0)';
     }
   }
+  function off(a, b) { var x = Math.abs(a - ring.x) - ring.w + ring.r, y = Math.abs(b - ring.y) - ring.h + ring.r; return Math.abs(Math.hypot(Math.max(x, 0), Math.max(y, 0)) + Math.min(Math.max(x, y), 0) - ring.r); }      // how far from the ring
   function paint() {
     if (lost) return;
     var i, j, m, r, k, z, s, a = 1e6, b = 1e6, c = -1e6, d = -1e6, page = A.page, top = page ? T.y - 160 : 0, x, y, x0, x1, y0, y1, any, inner;
@@ -78,10 +80,10 @@
       r = k + 4.8 * mat[j + 2] + 2; far[j] = Math.min(x0 - r, see[j]); far[j + 1] = Math.min(y0 - r, see[j + 1]); far[j + 2] = Math.max(x1 + r, see[j + 2]); far[j + 3] = Math.max(y1 + r, see[j + 3]);      // and how far it still bends its neighbours
       a = Math.min(a, see[j]); b = Math.min(b, see[j + 1]); c = Math.max(c, see[j + 2]); d = Math.max(d, see[j + 3]);
     }
-    if (ring.t > .2) { a = Math.min(a, ring.x - ring.w - 16); b = Math.min(b, ring.y - ring.h - 16); c = Math.max(c, ring.x + ring.w + 18); d = Math.max(d, ring.y + ring.h + 20); }
+    if (ring.t > .2) { k = ring.t + 14; a = Math.min(a, ring.x - ring.w - k); b = Math.min(b, ring.y - ring.h - k); c = Math.max(c, ring.x + ring.w + k + 4); d = Math.max(d, ring.y + ring.h + k + 6); }
     a = Math.max(a, 0); b = Math.max(b, top); c = Math.min(c, T.W); d = Math.min(d, page ? T.y + T.H + 160 : T.H);
     if (c <= a || d <= b) { if (S.on) { S.on = false; cv.style.visibility = 'hidden'; } return; }
-    var one = window.devicePixelRatio || 1; dpr = Math.min(2.25, one < 1.6 ? one * 1.5 : one);   // small things deserve a finer grid than the screen's own
+    dpr = fine();
     sheet(a, b, c, d); if (!S.on) { S.on = true; cv.style.visibility = 'visible'; }
     gl.viewport(0, 0, cv.width, cv.height); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST);
     var dusk = M.dusk(air); gl.uniform2f(u('org'), S.x, S.y); gl.uniform1f(u('H'), cv.height); gl.uniform1f(u('dpr'), dpr); gl.uniform1f(u('time'), still ? 2 : T.t); gl.uniform1f(u('wob'), wob); gl.uniform1f(u('tint'), tint);
@@ -93,7 +95,7 @@
         j = i * 4; if (far[j] > x1 || far[j + 2] < x0 || far[j + 1] > y1 || far[j + 3] < y0) continue;
         ts[m * 4] = seg[j]; ts[m * 4 + 1] = seg[j + 1]; ts[m * 4 + 2] = seg[j + 2]; ts[m * 4 + 3] = seg[j + 3]; tm[m * 4] = mat[j]; tm[m * 4 + 1] = mat[j + 1]; tm[m * 4 + 2] = mat[j + 2]; tm[m * 4 + 3] = mat[j + 3]; m++; if (see[j] < x1 && see[j + 2] > x0 && see[j + 1] < y1 && see[j + 3] > y0) any = true;
       }
-      inner = ring.t > .2 && x1 > ring.x - ring.w - 18 && x0 < ring.x + ring.w + 20 && y1 > ring.y - ring.h - 18 && y0 < ring.y + ring.h + 22 && !(x0 > ring.x - ring.w + 22 && x1 < ring.x + ring.w - 16 && y0 > ring.y - ring.h + 22 && y1 < ring.y + ring.h - 16);
+      inner = ring.t > .2 && off((x0 + x1) / 2, (y0 + y1) / 2) < Math.hypot(x1 - x0, y1 - y0) / 2 + ring.t + 20;
       if (!any && !inner) continue;
       if (m) { gl.uniform4fv(u('seg[0]'), sv[m]); gl.uniform4fv(u('mat[0]'), mv[m]); } gl.uniform1i(u('count'), m);
       gl.uniform4f(u('hoop'), ring.r, inner ? ring.t : 0, ring.k, ring.lift);
@@ -135,6 +137,10 @@
     heat: function (v) { tint = Math.max(tint, v); },
     reach: function (a, b, v) { arm[0] = a; arm[1] = b; arm[2] = v; },
     body: function () { return limbs; },
+    /* the loading screen (loading.js): the sheet lies over the curtain, as wide as the window, and holds one big ring */
+    over: function (on) { cv.style.zIndex = on ? 101 : touch ? 40 : ''; if (on) { dpr = fine(); sheet(0, 0, T.W, T.H); } else ring.t = 0; },
+    hoop: function (a, b, r, t) { ring.x = a; ring.y = b; ring.w = ring.h = ring.r = r; ring.t = t; ring.k = 5; ring.lift = 12; if (!t) { ring.k = 2.4; ring.lift = 4; } },
+    wobble: function (v) { wob = v; },
     seat: null, pals: [],                                                    // where it sits on a touch screen while nobody touches; the balls around it
     /* fn(add) reports metal near the pointer: add(x, y, radius, molten), in viewport px */
     metal: function (fn) { metals.push(fn); },

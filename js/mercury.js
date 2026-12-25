@@ -46,7 +46,7 @@
     c.className = 'mercury ' + name; c.setAttribute('aria-hidden', 'true'); host.prepend(c);
     T.measure(function () {
       if (c.parentNode !== host) host.prepend(c);
-      var b = T.box(c), dpr = Math.min(window.devicePixelRatio || 1, sharp) * T.quality, w = Math.round(b.w * dpr), h = Math.round(b.h * dpr);
+      var b = T.box(c), one = window.devicePixelRatio || 1, dpr = Math.min(one < 1.6 ? one * 1.35 : one, sharp) * T.quality, w = Math.round(b.w * dpr), h = Math.round(b.h * dpr);
       s.x = b.x; s.y = b.y; s.W = b.w; s.H = b.h; s.dpr = dpr; s.still = false; s.air = around(host); if (s.sized) s.sized();
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     });

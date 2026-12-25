@@ -2,7 +2,7 @@
 (function () {
   var T = window.Tick, root = document.documentElement, $ = function (id) { return document.getElementById(id); };
   var nav = $('nav'), sound = $('sound'), mcta = $('mcta'), links = nav.querySelector('.navlinks'), meta = document.querySelector('meta[name=theme-color]'), small = matchMedia('(max-width:760px),(max-height:500px) and (pointer:coarse)'), apple = /iP(hone|ad|od)/.test(navigator.userAgent);
-  var secs = [], own = [], end = 1e9, begin = 1e9, last = 0, down = true, mark = 0, colour = '', typing = false, was = {};
+  var secs = [], own = [], end = 1e9, begin = 1e9, last = 0, down = true, mark = 0, colour = '', lead = getComputedStyle(root).getPropertyValue('--lead').trim(), typing = false, was = {};
   /* on a phone or a tablet the sound switch sits in the header and leaves with it, instead of floating over what you read */
   function seat() { if (!sound) return; if (small.matches || T.touch) links.insertBefore(sound, links.querySelector('.btn')); else document.body.insertBefore(sound, $('peek')); }
   seat(); if (small.addEventListener) small.addEventListener('change', seat);
@@ -25,7 +25,7 @@
     last = y; flag(nav, 'solid', y > 40);
     if (sound) flag(sound, 'tight', y > (small.matches ? 40 : T.H * .4) || (T.touch && !small.matches && T.W < 960));                  // it says what it does on the first screen, then shrinks to its bars
     if (!s) return;
-    c = reel && root.dataset.top ? root.dataset.top : s.band ? s.el.style.getPropertyValue('--band') || s.c : s.c;
+    c = !root.classList.contains('loaded') ? lead : reel && root.dataset.top ? root.dataset.top : s.band ? s.el.style.getPropertyValue('--band') || s.c : s.c;
     if (c !== colour) {
       colour = c; if (!reel) { nav.dataset.on = s.light ? 'light' : 'dark'; nav.style.setProperty('--bar', c); }
       if (T.touch) { meta.content = c; if (apple) document.body.style.backgroundColor = c; }  // the address bar; and on iPhones the strip round the notch and past the end of the page

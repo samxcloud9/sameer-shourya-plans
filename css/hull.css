@@ -1,0 +1,243 @@
+/* The hull: arrival, pointer, nav, rail, hero, dock, statement, the being you talk to, sound and the phone bar.
+   Only transform, opacity and colour ever move. Masks and gradients are painted once and stay still. */
+:root{
+  --lensv:radial-gradient(ellipse 100% 57.74% at 100% 50%,#000 calc(100% - 1px),#0000),radial-gradient(ellipse 100% 57.74% at 0 50%,#000 calc(100% - 1px),#0000);
+}
+.drop::before,.drop::after,.alive::before,.alive::after,.sound::before,.sound::after{content:"";position:absolute;-webkit-mask:var(--lens);mask:var(--lens);-webkit-mask-composite:source-in;mask-composite:intersect}
+/* a scaled lens showed a hairline box, because the edge of its light and the edge of its mask were the same edge: the light now ends 2px inside */
+.lens::before,.lens::after,.chip::before,.chip::after,.drop::before,.drop::after,.alive::before,.alive::after,.sound::before,.sound::after{border:2px solid #0000;background-clip:padding-box;background-origin:padding-box;-webkit-mask-origin:padding-box;mask-origin:padding-box;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.lens::before,.chip::before{inset:-2px}.lens::after,.chip::after{inset:-5px -11px}
+
+/* a finger leaves no hover behind */
+@media (hover:none){
+  .lens:not(:active):hover::before,.lens:not(:active):hover::after,.chip:not(:active):hover::before,.chip:not(:active):hover::after{transform:none}
+  .chip:not(.main):not(:active):hover{color:var(--light)}.chip:not(.main):not(:active):hover::before{background-color:#000}
+}
+
+/* ---------- arrival: a seam of light that opens like an eye ----------
+   Each lid is black with one huge disc cut out of it. Closed, the two discs only touch; as the lids part, what both discs share is a growing lens. */
+.loader{--r:100vw;--s:13.4vw;--g:clamp(14px,2.6vh,28px);display:block;background:none;transition:none;contain:strict}
+.loaded .loader{opacity:1}
+.lid{position:absolute;left:0;top:0;width:100%;height:calc(50% + 1px);overflow:hidden}
+.lid.low{top:auto;bottom:0;transform:rotate(180deg)}
+.lid i{--c:circle var(--r) at 50% calc(100% - var(--s) + var(--r));position:absolute;left:0;top:0;width:100%;height:calc(100% - 1px + var(--s));background:radial-gradient(var(--c),#0000 calc(100% - 3px),var(--light) calc(100% - 2px),var(--light) calc(100% - 1px),#000 100%);will-change:transform;transition:transform 1.52s cubic-bezier(.6,0,.12,1)}
+.lid i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--film));-webkit-mask:radial-gradient(var(--c),#0000 calc(100% - 10px),#000 calc(100% - 3px),#0000 calc(100% - 2px));mask:radial-gradient(var(--c),#0000 calc(100% - 10px),#000 calc(100% - 3px),#0000 calc(100% - 2px))}
+.loaded .lid i{transform:translate3d(0,-100.5%,0)}
+.load-seam{position:absolute;left:11%;right:11%;top:calc(50% - 1px);height:2px;transform:scaleX(.03)}
+.load-seam i{position:absolute;inset:0;transition:transform 1.3s var(--arrive),opacity .7s .12s}
+.load-seam i::before,.load-seam i::after{content:"";position:absolute;inset:0;background:var(--light);-webkit-mask:linear-gradient(90deg,#0000,#000 42%,#000 58%,#0000);mask:linear-gradient(90deg,#0000,#000 42%,#000 58%,#0000)}
+.load-seam i::before{inset:-3px 0;background:linear-gradient(90deg,var(--film));-webkit-mask:radial-gradient(50% 50%,rgba(0,0,0,.9),#0000);mask:radial-gradient(50% 50%,rgba(0,0,0,.9),#0000)}
+.loaded .load-seam i{transform:scaleX(1.5);opacity:0}
+.count{position:absolute;left:0;right:0;bottom:calc(50% + var(--g));display:grid;justify-items:center;font-size:clamp(44px,7vh,78px);line-height:1;transition:opacity .4s,transform .8s var(--arrive);-webkit-box-reflect:below calc(var(--g)*2) linear-gradient(#0000 15%,rgba(0,0,0,.3))}
+.count .num{grid-area:1/1}.count .plain{font-family:var(--voice);font-weight:200;letter-spacing:-.02em;opacity:0}
+.loaded .count{opacity:0;transform:translateY(-22px)}
+@media (max-aspect-ratio:1/1){.loader{--r:60vw;--s:26.9vw}}
+
+/* ---------- the pointer: a small lens of light that opens over anything you can press ---------- */
+.cur{display:none}
+.has-cur,.has-cur *{cursor:none!important}.has-cur input,.has-cur textarea{cursor:text!important}
+.has-cur .cur{display:block;visibility:visible;position:fixed;left:0;top:0;z-index:200;pointer-events:none}
+.cur i{position:absolute;opacity:0;will-change:transform,opacity}
+.drop{width:32px;height:12px;margin:-6px 0 0 -16px}
+.drop::before{inset:-4px -8px;background-color:#000;opacity:.65}.drop::after{inset:-2px;background-color:var(--light)}
+.iris{width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;border:1px solid rgba(0,0,0,.6)}
+.iris::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--film),#ffcf8a);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 2.6px),#000 calc(100% - 2px),#000 calc(100% - .6px),#0000);mask:radial-gradient(closest-side,#0000 calc(100% - 2.6px),#000 calc(100% - 2px),#000 calc(100% - .6px),#0000)}
+
+/* ---------- nav: no bar, only the dark of space thickening at the top ---------- */
+.nav{padding:calc(12px + env(safe-area-inset-top,0px)) var(--pad) 12px;pointer-events:none}
+.nav a{pointer-events:auto}
+.js:not(.loaded) .nav{transform:translateY(-110%)}
+.nav:focus-within{transform:none}
+.nav::before{content:"";position:absolute;z-index:-1;inset:0 0 -64px;background:linear-gradient(#000,rgba(0,0,0,.88) 32%,rgba(0,0,0,.55) 58%,rgba(0,0,0,.2) 80%,#0000);opacity:0;transition:opacity .9s}
+.nav.moved::before{opacity:1}
+.brand{padding:16px 0}
+.navlinks{gap:clamp(20px,2.7vw,44px);font-size:16px}
+.navlinks .slit{padding:14px 0}.navlinks .slit::after{bottom:7px}
+.navlinks .slit:focus-visible{outline:0}.navlinks .slit[aria-current]::after{transform:scaleX(.5)}.navlinks .slit[aria-current]:hover::after,.navlinks .slit[aria-current]:focus-visible::after{transform:none}
+
+/* ---------- rail: how far into the ship you are ---------- */
+.rail{display:none}
+@media (min-width:1101px) and (hover:hover) and (pointer:fine){
+  .rail{display:block;visibility:visible;position:fixed;left:calc(var(--pad)*.34);top:0;width:1px;height:100vh;z-index:40;pointer-events:none;opacity:0;transition:opacity 1.4s .4s}
+  .loaded .rail{opacity:1}.loaded.in-world .rail{opacity:0;transition-delay:0s}
+  .rail b{position:absolute;left:0;top:10vh;width:1px;height:100vh;transform:scaleY(.8);transform-origin:50% 0}
+  .rail b::before{content:"";position:absolute;left:0;width:1px;top:-6%;bottom:-6%;background:var(--light);-webkit-mask:var(--taper);mask:var(--taper);opacity:.34}
+  .rail i{position:absolute;left:-3px;top:-34px;width:7px;height:68px;background:var(--light);-webkit-mask:var(--lensv);mask:var(--lensv);-webkit-mask-composite:source-in;mask-composite:intersect;will-change:transform}
+  .rail span{position:absolute;left:11px;top:10vh;writing-mode:vertical-rl;white-space:nowrap;font-size:12px;line-height:1;letter-spacing:.14em;color:var(--dim);will-change:transform}
+}
+
+/* ---------- hero: the craft owns the upper half, the words stand in its light ---------- */
+#heroText{max-width:none;padding-bottom:clamp(44px,8vh,92px)}
+.hero h1{font-size:min(8.6vw,15.4vh);line-height:1}
+.hero-foot{max-width:1456px;margin-left:auto;margin-right:auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:0 clamp(28px,4vw,76px);margin-top:clamp(20px,4.2vh,48px)}
+.lede{max-width:25em;font-size:clamp(16px,1.2vw,20px);line-height:1.55;text-wrap:pretty}
+.hero .acts{flex-wrap:nowrap;gap:30px}
+.alive{position:relative;isolation:isolate;justify-self:end;padding-left:38px;font-size:clamp(16px,1.2vw,20px);line-height:1.4;white-space:nowrap}
+.alive::before,.alive::after{left:-2px;top:50%;width:30px;height:16px;margin-top:-8px;background-color:var(--light);animation:alive 4.8s ease-in-out infinite}
+.alive::before{left:-6px;width:38px;height:19px;margin-top:-9.5px;background-image:linear-gradient(90deg,var(--film))}
+.in-world .alive::before,.in-world .alive::after{animation:none}
+@keyframes alive{0%,100%{opacity:.94;transform:scale(.78,.56)}50%{opacity:1;transform:none}}
+@media (max-width:1239px){
+  .hero-foot{grid-template-columns:auto auto;justify-content:center;gap:clamp(16px,3vh,28px) 40px;text-align:center}
+  .lede{grid-column:1/-1;justify-self:center;max-width:37em}.alive{justify-self:start}
+}
+@media (max-width:900px){
+  #heroText{padding-bottom:clamp(23px,3.4vh,60px)}
+  .hero h1{font-size:min(13.6vw,7.4vh);font-size:min(13.6vw,7.4svh)}
+  .hero-foot{display:flex;flex-direction:column;align-items:center;gap:clamp(12px,1.8vh,28px);margin-top:clamp(16px,2.6vh,40px)}.alive{align-self:center}
+}
+
+/* ---------- dock: the lower rim of the opening, with a site outside ---------- */
+.dock{z-index:5;--rim:108px;--arc:circle 220vw at 50% calc(100% - var(--rim) - 220vw);isolation:isolate;left:0;right:0;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:0 clamp(24px,3.4vw,64px);height:var(--rim);padding:0 var(--pad);opacity:0;pointer-events:none;transition:opacity .7s,visibility 0s .7s}
+.dock.on{visibility:visible;opacity:1;pointer-events:auto;transition:opacity 1.1s,visibility 0s}
+.dock::before,.dock::after{content:"";position:absolute;z-index:-1;left:0;right:0;bottom:0;height:min(52vh,460px);pointer-events:none}
+.dock::before{background:radial-gradient(var(--arc),#0000 calc(100% - 1px),#000 100%),linear-gradient(#0000,rgba(0,0,0,.16) 38%,rgba(0,0,0,.5) 70%,rgba(0,0,0,.72))}
+.dock::after{background:linear-gradient(90deg,#0000 6%,#ffcf8a 24%,#ff8fb8 36%,var(--light) 46%,var(--light) 54%,#6fc3ff 64%,#8dffd0 76%,#0000 94%);-webkit-mask:radial-gradient(var(--arc),#0000 calc(100% - 3px),#000 calc(100% - 2px),#000 calc(100% - 1px),#0000 100%);mask:radial-gradient(var(--arc),#0000 calc(100% - 3px),#000 calc(100% - 2px),#000 calc(100% - 1px),#0000 100%)}
+.dock>*{transform:translateY(34px);opacity:0;transition:transform 1.3s var(--arrive),opacity .9s}
+.dock.on>*{transform:none;opacity:1}.dock.on>:nth-child(2){transition-delay:.1s}.dock.on>:nth-child(3){transition-delay:.2s}
+.dock-name{margin:0;font-size:clamp(40px,min(5vw,8.4vh),84px);line-height:1;white-space:nowrap}
+.dock.long .dock-name{font-size:clamp(28px,min(2.9vw,5vh),50px);line-height:1.08;white-space:normal}
+.orbits{position:relative;display:flex;justify-self:end}
+.orbits::before{content:"";position:absolute;left:-16px;right:-16px;top:50%;height:1px;background:var(--light);-webkit-mask:var(--taper);mask:var(--taper);opacity:.4}
+.orbits button{position:relative;width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.orbits button::before,.orbits button::after{content:"";position:absolute;inset:14px;border-radius:50%;transition:transform .9s var(--arrive),opacity .5s}
+.orbits button::before{background:#000;border:1.5px solid var(--light)}
+.orbits button::after{background:var(--light);transform:scale(0)}
+.orbits button:hover::before{transform:scale(1.4)}.orbits button:active::before{transform:scale(.9);transition-duration:.15s}
+.orbits [aria-current=true]::before{transform:scale(1.5)}.orbits [aria-current=true]::after{transform:scale(.95)}
+.orbits button:focus-visible{outline-offset:0;border-radius:50%}
+@media (max-width:1100px) and (max-aspect-ratio:1/1){
+  .dock{--rim:196px;grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:16px 28px;padding:14px var(--pad) 0}
+  .orbits{grid-area:2/1/3/3;justify-self:center;order:3}
+}
+@media (max-width:760px){
+  .dock{--arc:circle 150vw at 50% calc(100% - var(--rim) - 150vw);--rim:calc(204px + env(safe-area-inset-bottom,0px));grid-template-columns:minmax(0,1fr);justify-items:center;gap:8px;padding:16px var(--pad) calc(10px + env(safe-area-inset-bottom,0px));text-align:center}
+  .dock-name{font-size:40px}.dock.long .dock-name{font-size:min(7vw,30px)}.orbits{grid-area:auto;margin:0 -8px}
+}
+
+/* ---------- statement: one sentence under the craft ---------- */
+.statement-in{gap:clamp(18px,5vh,60px);padding:84px 0 6vh}
+.statement .seat{position:relative;left:auto;top:auto;flex:none;width:min(46vw,64vh,680px);height:clamp(130px,30vh,320px);margin:0 auto}
+#stmt{max-width:18.5em;margin:0 auto}
+
+/* ---------- the being you talk to ---------- */
+.ask{padding:clamp(90px,15vh,170px) 0 clamp(80px,12vh,150px)}
+.ask .wrap{gap:clamp(64px,11vh,130px) 7vw;align-items:stretch}
+.ask-being{display:flex;flex-direction:column}
+.ask .intro{max-width:30em;margin:26px 0 0;color:var(--dim);font-size:clamp(17px,1.25vw,20px);line-height:1.55;text-wrap:pretty}
+.ask-being .seat{flex:1;width:100%;height:auto;min-height:clamp(300px,46vh,560px);margin-top:20px}
+.ask-talk{position:relative;display:flex;flex-direction:column;min-width:0}
+.log{flex:1;height:auto;min-height:clamp(320px,44vh,560px);max-height:640px;display:flex;flex-direction:column;gap:30px;padding:120px 0 14px;overflow-y:auto;overscroll-behavior:contain;contain:content;scrollbar-width:none;-webkit-mask:linear-gradient(#0000,rgba(0,0,0,.3) 60px,#000 124px);mask:linear-gradient(#0000,rgba(0,0,0,.3) 60px,#000 124px)}
+.log::-webkit-scrollbar{display:none}
+.log>:first-child{margin-top:auto}
+.msg{flex:none;margin:0;max-width:min(100%,28em);font-size:clamp(20px,1.5vw,22px);line-height:1.5;overflow-wrap:anywhere;text-wrap:pretty}
+.msg .say{display:block}.msg .sr{-webkit-user-select:none;user-select:none}
+.msg.you{align-self:flex-end;max-width:min(86%,24em);color:var(--dim);text-align:right}
+.wait{display:flex;gap:16px;height:1.5em;align-items:center;font-size:26px}
+.wait i{font-style:normal;line-height:1;opacity:.6;animation:think 2.2s ease-in-out infinite;animation-delay:calc(var(--n)*.34s - .5s)}
+@keyframes think{0%,100%{opacity:.1;transform:translateY(3px) scale(.94)}50%{opacity:1;transform:none}}
+/* a word longer than its column still breaks, also while it is being translated */
+.msg .w,.slip dd .w{white-space:normal}.msg .g,.msg .g>i,.slip dd .g,.slip dd .g>i{max-width:100%;overflow-wrap:anywhere}
+/* the keyboard's place in the conversation: a seam beside it, not a box around it */
+.ask-talk::before{content:"";position:absolute;left:-26px;top:100px;width:3px;height:min(44vh,420px);background:var(--light);-webkit-mask:var(--taper);mask:var(--taper);opacity:0;transform:scaleY(.2);transition:opacity .5s,transform 1.1s var(--arrive)}
+@supports selector(:has(a)){.log:focus-visible{outline:0}.ask-talk:has(.log:focus-visible)::before{opacity:1;transform:none}}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 24px;margin:34px 0 26px}.chips .chip{max-width:100%}
+.chips .chip:nth-child(2){margin-right:26px}.chips .chip:nth-child(3){margin-left:26px}.chips .chip:nth-child(5){margin-right:44px}
+.chip.asked:not(:hover){color:var(--dim)}
+.askform{--b:128px;position:relative;align-items:center;gap:14px}
+#askin{flex:1;min-width:0;height:68px;padding:0;font-size:clamp(20px,1.5vw,22px);outline:0;caret-color:var(--light)}
+.askform::before,.askform::after{content:"";position:absolute;left:-14px;right:var(--b);bottom:6px;height:1px;background:var(--light);-webkit-mask:var(--taper);mask:var(--taper);pointer-events:none;opacity:.42;transition:opacity .6s,transform 1.2s var(--arrive)}
+.askform::after{height:3px;bottom:5px;opacity:0;transform:scaleX(.1)}
+.askform:hover::before{opacity:.75}.askform:focus-within::after{opacity:1;transform:none}
+/* nothing typed yet: the lens is unlit */
+#askin:placeholder-shown+.lens{color:var(--light)}#askin:placeholder-shown+.lens::before{background:#000}
+.askform .lens{padding:0 2.6em}
+
+/* ---------- your side of it: a band across the page, four values between seams ---------- */
+.slip{position:relative;min-width:0}
+.slip-head{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px 7vw;align-items:end;margin-bottom:clamp(30px,5vh,56px)}
+.slip h3{font-size:min(4.4vw,68px)}
+.slip-head p{max-width:30em;margin:0 0 .3em;color:var(--dim);font-size:clamp(17px,1.25vw,20px);line-height:1.55;text-wrap:pretty}
+.slip dl{position:relative;display:grid;grid-template-columns:4fr 7fr 4fr 6fr;margin:0 calc(var(--pad)*-1);padding:0 var(--pad)}
+.slip dl::before,.slip dl::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--light);-webkit-mask:var(--taper);mask:var(--taper);opacity:.38}
+.slip dl::after{top:auto;bottom:0}
+.slip dl>div{position:relative;min-width:0;padding:clamp(24px,4vh,40px) clamp(16px,2vw,34px) clamp(28px,4.6vh,46px)}
+.slip dl>div:first-child{padding-left:0}
+.slip dl>div+div::before{content:"";position:absolute;left:0;top:14%;bottom:14%;width:1px;background:var(--light);-webkit-mask:var(--taper);mask:var(--taper);opacity:.38}
+.slip dt{color:var(--dim);font-size:16px;line-height:1.4}
+.slip dd{margin:12px 0 0;min-height:2.7em;font-size:clamp(20px,1.6vw,25px);line-height:1.35;overflow-wrap:anywhere;text-wrap:pretty}
+.slip dd:empty::before{content:"";display:block;width:72px;height:1px;margin-top:.7em;background:var(--light);-webkit-mask:var(--taper);mask:var(--taper);opacity:.45}
+/* a new value: light runs along the seam below it and goes out */
+.slip dl>div::after{content:"";position:absolute;z-index:1;left:0;right:0;bottom:-1px;height:3px;background:linear-gradient(90deg,var(--film));-webkit-mask:var(--taper);mask:var(--taper);opacity:0}
+.slip .lit::after{animation:litA 2.6s var(--arrive)}.slip .lit.again::after{animation-name:litB}
+@keyframes litA{0%{opacity:1;transform:scaleX(0)}40%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+@keyframes litB{0%{opacity:1;transform:scaleX(0)}40%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+.slip .lens{display:flex;width:max-content;max-width:100%;margin:clamp(34px,5.4vh,60px) auto 0}
+.slip .lens::before{transition:transform .8s var(--arrive),background-color 1.2s}
+
+@media (max-width:900px){
+  .statement-in{gap:clamp(10px,3vh,36px);padding:72px 0 96px}
+  .statement .seat{width:min(66vw,42vh);height:clamp(110px,25vh,300px)}
+  #stmt{font-size:min(8vw,5.1vh);line-height:1.18}
+  .ask .wrap{gap:clamp(34px,6vh,70px)}
+  .ask-being .seat{height:auto;min-height:clamp(240px,36vh,420px)}
+  .log{flex:none;height:clamp(270px,42vh,420px);min-height:0;padding-top:76px;gap:24px;-webkit-mask:linear-gradient(#0000,#000 84px);mask:linear-gradient(#0000,#000 84px)}
+  .ask-talk::before{left:-13px;top:60px}
+  .slip-head{grid-template-columns:minmax(0,1fr)}.slip h3{font-size:min(8.4vw,60px)}
+}
+@media (max-width:760px){
+  #heroText{padding-bottom:23px}
+  /* the last line of the poster: the living light in one corner, the sound in the other */
+  .hero .alive{align-self:flex-start;margin-top:clamp(0px,1.5vh,14px);font-size:15px;line-height:22px;padding-left:36px}.sound .t{font-size:14px;padding:0 2px 0 0}
+  .hero .lens{min-height:56px;padding:0 1.75em}.hero .acts{gap:22px}
+  .nav .lens{min-height:48px;padding:0 1.9em}.brand{font-size:18px}
+  .chips{gap:4px 0;margin:22px 0 14px}.chips .chip{min-height:50px;padding:0 2.1em}
+  .chips .chip:nth-child(odd){margin-right:18%}.chips .chip:nth-child(even){margin-left:18%}
+  .askform{--b:104px;gap:10px}.askform .lens{padding:0 1.9em}
+  /* compact: name left, value right, one seam between rows */
+  .slip dl{grid-template-columns:minmax(0,1fr)}
+  .slip dl>div,.slip dl>div:first-child{display:grid;grid-template-columns:6.6em minmax(0,1fr);align-items:baseline;gap:0 14px;padding:15px 0 16px}
+  .slip dl>div+div::before{left:calc(var(--pad)*-1);right:calc(var(--pad)*-1);top:0;bottom:auto;width:auto;height:1px}
+  .slip dd{margin:0;min-height:1.35em;font-size:18px}.slip dd:empty::before{margin-top:.75em}
+}
+
+/* ---------- sound: four seams of light. On, a dark lens opens around them ---------- */
+.sound{right:max(4px,calc((var(--pad) - 48px)/2));bottom:calc(30px + env(safe-area-inset-bottom,0px));isolation:isolate;width:48px;height:48px;padding:0;transition:transform .9s var(--pass),opacity .6s;-webkit-tap-highlight-color:transparent}
+.js:not(.loaded) .sound{opacity:0}
+.sound::before,.sound::after{inset:-27px -5px;z-index:-1;-webkit-mask-image:var(--lensv);mask-image:var(--lensv);background-image:linear-gradient(var(--film));opacity:0;transform:scale(.1,.5);transition:transform .9s var(--arrive),opacity .5s}
+.sound::after{inset:-22px -2px;background-color:#000;background-image:none}
+.sound[aria-pressed=true]::before,.sound[aria-pressed=true]::after{opacity:1;transform:none}
+.sound .b{display:flex;align-items:center;justify-content:center;gap:4px;height:48px}
+.sound .b i{width:3px;height:30px;background:var(--light);-webkit-mask:var(--lensv);mask:var(--lensv);-webkit-mask-composite:source-in;mask-composite:intersect;transform:scaleY(.2);transition:opacity .5s}
+.sound:not([aria-pressed=true]) .b i{opacity:.8}.sound:hover .b i{opacity:1}
+.sound .t{position:absolute;left:0;bottom:100%;padding-top:4px;writing-mode:vertical-rl;transform:rotate(180deg);font-size:15px;line-height:48px;white-space:nowrap;color:var(--dim);transition:opacity .7s,color .5s}
+.sound:hover .t,.sound:focus-visible .t{color:var(--light)}
+.sound.met .t,.in-world .sound .t{opacity:0;pointer-events:none}
+.sound:active .b{transform:scale(.86)}.sound:focus-visible{outline-offset:4px;border-radius:50%}
+
+/* ---------- phones: one lens at the bottom, and the controls step aside while you read ---------- */
+@media (max-width:900px){
+  .sound{right:18px;bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+  .sound::before,.sound::after{inset:-3px -16px;-webkit-mask-image:var(--lens);mask-image:var(--lens);background-image:linear-gradient(90deg,var(--film));transform:scale(.5,.1)}
+  .sound::after{inset:-1px -11px;background-image:none}
+  .sound .t{left:auto;right:100%;bottom:0;padding:0 10px 0 0;writing-mode:horizontal-tb;transform:none}
+  .nav.moved~.sound .t{opacity:0;pointer-events:none}
+  .nav.hide~.sound,.sound.yield{transform:translateY(calc(100% + 40px))}
+  .mcta{display:flex;justify-content:center;position:fixed;left:0;right:0;bottom:0;z-index:45;padding:46px 78px calc(12px + env(safe-area-inset-bottom,0px));pointer-events:none;visibility:hidden;transform:translateY(100%);transition:transform 1.1s var(--arrive),visibility 0s 1.1s}
+  .mcta::before{content:"";position:absolute;inset:0;background:linear-gradient(#0000,rgba(0,0,0,.6) 45%,#000 86%)}
+  .mcta.show{visibility:visible;transform:none;transition:transform 1.1s var(--arrive),visibility 0s}
+  .mcta .lens{min-height:54px;padding:0 2.2em;pointer-events:auto}
+}
+@media (max-width:380px){
+  .nav .lens{padding:0 1.4em;font-size:14px}.brand{font-size:16px}
+  .hero .lens{padding:0 1.4em;font-size:15px}.hero .acts{gap:18px}.lede{font-size:15.5px}
+  .mcta{padding-left:68px;padding-right:68px}.mcta .lens{padding:0 1.3em;font-size:15px}
+  .chips .chip{padding:0 1.35em;font-size:14.5px}.chips .chip:nth-child(odd){margin-right:4%}.chips .chip:nth-child(even){margin-left:4%}
+}
+@media (max-width:384px){.sound .t{opacity:0;pointer-events:none}}
+/* a phone on its side: two rows of headline, the craft shines through behind them */
+@media (max-height:520px) and (orientation:landscape){
+  .hero-in{min-height:0}.hero .half{display:inline}.hero h1{font-size:min(7.4vw,17vh)}
+  #heroText{padding-bottom:16px}.hero-foot{margin-top:12px;gap:10px}.hero .lens{min-height:48px}.lede{font-size:15.5px;max-width:44em}
+  .dock{--rim:92px}
+}

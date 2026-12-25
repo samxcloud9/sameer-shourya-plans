@@ -1,0 +1,57 @@
+/* The alien script. Every letter keeps its English place in the layout; its sign (same width by design) lies over it in two parts, orbits and core.
+   One class, "on", turns a sign into its letter, once: on a heading, on a word or on a letter. Only opacity and transform move. js/glyphs.js decides when. */
+.w{white-space:nowrap}
+.g{position:relative;display:inline-block}
+.g>i{display:inline-block;font-style:normal;transform-origin:50% calc(50% + .07em)}
+.g::before,.g::after{position:absolute;left:0;top:0;white-space:pre;font-family:Xeno,var(--voice);font-weight:400;font-synthesis:none;pointer-events:none;transform-origin:calc(50% + .02em) calc(50% + .095em)}
+.g::before{font-feature-settings:"ss01"}
+.g::after{font-feature-settings:"ss02"}
+
+/* not read yet: a dim sign. (These transitions run when a word turns back into signs.) */
+.gx{--s:.9}
+.gx .g{opacity:.36;transition:opacity .4s linear}
+.gx .g>i{opacity:0;transform:scale(.42);transition:opacity .09s linear .22s,transform .3s cubic-bezier(.6,0,.88,.5)}
+.gx .g::before,.gx .g::after{content:attr(data-g);transition:opacity .12s linear .24s,transform .84s cubic-bezier(.1,.72,.2,1) .24s}
+
+/* the light arrives after --d and works like a lens: the sign speeds up into one point, its orbits turning against its core,
+   and the letter leaves the same point on the other side, at the same speed, and settles. One motion, through a focus. */
+.gx.on .g,.gx .on .g,.gx .g.on{opacity:1;transition:opacity .22s linear var(--d,0s)}
+.gx.on .g::before,.gx .on .g::before,.gx .g.on::before{opacity:0;transform:rotate(84deg) scale(.4);transition:opacity calc(.09s*var(--s)) linear calc(var(--d,0s) + .24s*var(--s)),transform calc(.33s*var(--s)) cubic-bezier(.6,0,.88,.5) var(--d,0s)}
+.gx.on .g::after,.gx .on .g::after,.gx .g.on::after{opacity:0;transform:scale(.36);transition:opacity calc(.09s*var(--s)) linear calc(var(--d,0s) + .25s*var(--s)),transform calc(.33s*var(--s)) cubic-bezier(.6,0,.88,.5) var(--d,0s)}
+.gx.on .g>i,.gx .on .g>i,.gx .g.on>i{opacity:1;transform:none;transition:opacity calc(.12s*var(--s)) linear calc(var(--d,0s) + .26s*var(--s)),transform calc(.84s*var(--s)) cubic-bezier(.1,.72,.2,1) calc(var(--d,0s) + .26s*var(--s))}
+/* read: the signs are gone, and so are their layers */
+.done .g::before,.done .g::after,.g.done::before,.g.done::after{content:none}
+.done .g>i,.g.done>i{opacity:1;transform:none;transition:none}
+.done .g{opacity:1}
+
+/* the headline: its brightness follows the light, letter by letter, set in glyphs.js */
+#heroH{transition:opacity .8s linear}
+#heroH.wait{opacity:0}
+#heroH.gx{--s:1.1}
+#heroH.gx .g{transition:none}
+#heroH.live .g{will-change:opacity}
+#heroH.live .g>i,#heroH.live .g::before,#heroH.live .g::after{will-change:opacity,transform}
+
+/* the statement: read word by word; the next word already catches some light */
+.read .g,.read .on .g{opacity:1;transition:none}
+.read .w{opacity:.3;transition:opacity .8s linear}
+.read .w.near{opacity:.66}
+.read .w.on{opacity:1;transition-duration:.2s}
+
+/* long text: a whole word is one unit. Its signs fold into a seam of light and the word opens from it */
+.wd::before{top:0;height:100%;display:flex;align-items:center;font-size:calc(1em*var(--z,.6));font-feature-settings:normal;letter-spacing:0;transform-origin:50% 56%}
+.gx .wd::after{content:none}
+.gx.byword{--s:.85}
+.gx.byword .g{opacity:.55}
+.gx.byword.on .g{opacity:1}
+.gx.byword .g>i{transform:scaleY(.4)}
+.gx.byword.on .g>i{transform:none}
+.gx.byword.on .g::before{transform:scale(.94,.08)}
+
+/* under the mouse a letter passes through its sign and comes back; .wave does it for a whole word */
+.g.peek::before,.g.peek::after,.wave .g::before,.wave .g::after{content:attr(data-g);animation:g-orbit 1.3s linear var(--p,0s) both}
+.g.peek::after,.wave .g::after{animation-name:g-core}
+.g.peek>i,.wave .g>i{animation:g-letter 1.3s linear var(--p,0s) both}
+@keyframes g-letter{0%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.6,0,.88,.5)}18%{opacity:1}25%,61%{opacity:0;transform:scale(.42);animation-timing-function:cubic-bezier(.1,.72,.2,1)}70%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes g-orbit{0%,20%{opacity:0;transform:rotate(-84deg) scale(.4);animation-timing-function:cubic-bezier(.1,.72,.2,1)}29%{opacity:1}44%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.6,0,.88,.5)}59%{opacity:1}66%,100%{opacity:0;transform:rotate(84deg) scale(.4)}}
+@keyframes g-core{0%,20%{opacity:0;transform:scale(.36);animation-timing-function:cubic-bezier(.1,.72,.2,1)}29%{opacity:1}44%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.6,0,.88,.5)}59%{opacity:1}66%,100%{opacity:0;transform:scale(.36)}}

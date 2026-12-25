@@ -41,92 +41,73 @@
   ];
 
   /* ---------- static fills ---------- */
-  $('cmpBody').innerHTML = ROWS.map(function (r) {
-    var c = function (v) { return v === 1 ? '<td class="yes">Yes</td>' : v === 0 ? '<td class="no">No</td>' : '<td>' + esc(v) + '</td>'; };
-    return '<tr><th scope="row">' + esc(r[0]) + '</th>' + c(r[1]) + c(r[2]) + c(r[3]) + '</tr>';
+  $('cmpBody').innerHTML = ROWS.map(function (r, i) {
+    var c = function (v) { return '<td role="cell"' + (v === 1 ? ' class="yes"><span class="sr">Yes</span>' : v === 0 ? ' class="no"><span class="sr">No</span>' : '>' + esc(v)) + '</td>'; };
+    return '<tr role="row" style="--i:' + (i + 1) + '"><th role="rowheader" scope="row">' + esc(r[0]) + '</th>' + c(r[1]) + c(r[2]) + c(r[3]) + '</tr>';
   }).join('');
-  $('workList').innerHTML = WORK.map(function (w, i) {
-    return '<li style="--i:' + i + '"><a href="' + w[1] + '" target="_blank" rel="noopener noreferrer" data-world="' + w[3] + '"><img class="thumb" src="img/' + w[3] + '-small.webp" alt="" loading="lazy" width="800" height="500"><span class="t voice">' + esc(w[0]) + '</span><span class="d">' + esc(w[2]) + '<span class="sr"> (opens in a new tab)</span></span></a></li>';
+  $('workList').innerHTML = WORK.map(function (w) {
+    return '<li class="rv"><a href="' + w[1] + '" target="_blank" rel="noopener noreferrer" data-world="' + w[3] + '"><span class="port"><img class="thumb" src="img/' + w[3] + '-small.webp" alt="" loading="lazy" decoding="async" width="800" height="500"></span><span class="t voice">' + esc(w[0]) + '</span><span class="d">' + esc(w[2]) + '<span class="sr"> (opens in a new tab)</span></span></a></li>';
   }).join('');
 
-  /* the eye that opens the comparison */
-  $('sw').addEventListener('click', function () {
-    var on = $('sw').getAttribute('aria-checked') !== 'true';
-    $('sw').setAttribute('aria-checked', String(on)); $('cmp').classList.toggle('open', on);
-    setTimeout(Tick.remeasure, 1150);
-  });
-
-  /* ---------- plans ---------- */
-  var state = { tab: 'web', plan: { web: 'growth', ai: 'bundle' } }, shownPrice = 0, t1, t2, raf;
+  /* ---------- plans: decks.js moves the light under the choice, the digits and the heights ---------- */
+  var state = { tab: 'web', plan: { web: 'growth', ai: 'bundle' } }, built, t1, t2;
+  function best(p) { return p.tag === 'Recommended' || p.tag === 'Best value'; }
   function idxOf(tab, id) { for (var i = 0; i < DATA[tab].length; i++) if (DATA[tab][i].id === id) return i; return 0; }
-  function moveInd(box, ind) {
-    var b = box.querySelector('button[aria-selected="true"]'); if (!b) return;
-    ind.style.width = b.offsetWidth + 'px';
-    ind.style.transform = 'translateX(' + b.offsetLeft + 'px)';
-  }
-  function syncTop() {
-    Array.prototype.forEach.call($('topTabs').querySelectorAll('button'), function (b) {
-      var on = b.getAttribute('data-tab') === state.tab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
-    });
-    moveInd($('topTabs'), $('topInd'));
-  }
-  function buildPlanTabs() {
-    $('planTabs').innerHTML = '<div class="ind" id="planInd" aria-hidden="true"></div>' + DATA[state.tab].map(function (p) {
-      return '<button role="tab" data-plan="' + p.id + '">' + esc(p.name) + (p.tag === 'Recommended' || p.tag === 'Best value' ? '<span class="dot" aria-hidden="true"></span><span class="sr"> (' + p.tag.toLowerCase() + ')</span>' : '') + '</button>';
-    }).join('');
-    syncPlan();
-  }
-  function syncPlan() {
-    Array.prototype.forEach.call($('planTabs').querySelectorAll('button'), function (b) {
-      var on = b.getAttribute('data-plan') === state.plan[state.tab]; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
-    });
-    moveInd($('planTabs'), $('planInd'));
-  }
+  function find(tab, id) { return DATA[tab][idxOf(tab, id)]; }
   function fmt(n) { return Math.round(n).toLocaleString('en-IN'); }
-  function countTo(to) {
-    cancelAnimationFrame(raf);
-    var from = shownPrice, start = performance.now(), d = reduce ? 0 : 900;
-    (function step(now) {
-      var k = d ? Math.min(1, (now - start) / d) : 1, e = 1 - Math.pow(1 - k, 4);
-      shownPrice = from + (to - from) * e; $('cPrice').innerHTML = '<small>₹</small>' + fmt(shownPrice);
-      if (k < 1) raf = requestAnimationFrame(step);
-    })(start);
+  function pick(box, attr, v) {
+    Array.prototype.forEach.call(box.querySelectorAll('button'), function (b) {
+      var on = b.getAttribute(attr) === v; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
+    });
   }
-  function fill(p) {
-    $('cTag').textContent = p.tag; voice($('cName'), p.name); $('cBlurb').textContent = p.blurb;
-    $('cFrom').textContent = p.from; $('cNote').textContent = p.note; $('cLead').textContent = p.lead;
-    var t = $('cCtaT'); t.textContent = 'Choose ' + p.name; t.setAttribute('data-t', 'Choose ' + p.name);
-    $('cCta').href = 'mailto:sameershourya22@gmail.com?subject=' + encodeURIComponent('Going with the ' + p.name + ' plan');
-    var ul = $('cFeats'); ul.classList.remove('go');
-    ul.innerHTML = p.features.map(function (f, i) {
-      return '<li class="' + (f.ok ? '' : 'no') + '" style="--i:' + i + '"><span>' + (f.ok ? '' : '<span class="sr">Not included: </span>') + esc(f.t) + '</span></li>';
-    }).join('');
-    void ul.offsetWidth; ul.classList.add('go');
-    countTo(p.price);
+  function planTabs() {
+    var box = $('planTabs');
+    if (built !== state.tab) {
+      built = state.tab;
+      Array.prototype.forEach.call(box.querySelectorAll('button'), function (b) { b.remove(); });
+      box.insertAdjacentHTML('beforeend', DATA[built].map(function (p) {
+        return '<button role="tab" type="button" aria-controls="content" data-plan="' + p.id + '"><b class="voice">' + esc(p.name) + (best(p) ? '<i class="dot" aria-hidden="true"></i><span class="sr"> (' + p.tag.toLowerCase() + ')</span>' : '') + '</b> <small>' + (p.from ? p.from + ' ' : '') + '₹' + fmt(p.price) + '</small></button>';
+      }).join(''));
+    }
+    pick(box, 'data-plan', state.plan[built]);
+  }
+  /* name, price and craft answer the tap at once, the rest of the text follows */
+  function lead(p) {
+    voice($('cName'), p.name); $('cPrice').textContent = '₹' + fmt(p.price);
     window.dispatchEvent(new CustomEvent('plan', { detail: { tab: state.tab, id: p.id } }));
   }
-  function find(tab, id) { return DATA[tab][idxOf(tab, id)]; }
+  function fill(p) {
+    $('cTag').textContent = p.tag; $('cTag').classList.toggle('best', best(p)); $('cBlurb').textContent = p.blurb;
+    $('cFrom').textContent = p.from; $('cNote').textContent = p.note; $('cLead').textContent = p.lead;
+    $('cCtaT').textContent = 'Choose ' + p.name;
+    $('cCta').href = 'mailto:sameershourya22@gmail.com?subject=' + encodeURIComponent('Going with the ' + p.name + ' plan');
+    $('cFeats').innerHTML = feats(p); $('cb').style.setProperty('--n', p.features.length);
+  }
+  function feats(p) {
+    return p.features.map(function (f, i) {
+      return '<li class="' + (f.ok ? '' : 'no') + '" style="--i:' + i + '">' + (f.ok ? '' : '<span class="sr">Not included: </span>') + esc(f.t) + '</li>';
+    }).join('');
+  }
   function swap(tab, id) {
     if (tab === state.tab && id === state.plan[tab]) return;
-    var changed = tab !== state.tab;
+    var p = find(tab, id), c = $('content'), box = $('planTabs');
     state.tab = tab; state.plan[tab] = id;
     try { history.replaceState(null, '', '#plan-' + tab + '-' + id); } catch (e) {}
-    syncTop(); if (changed) buildPlanTabs(); else syncPlan();
-    clearTimeout(t1); clearTimeout(t2);
-    if (reduce) { fill(find(tab, id)); return; }
-    var c = $('content'); c.classList.add('shut');
-    t1 = setTimeout(function () { fill(find(tab, id)); }, 650);
-    t2 = setTimeout(function () { c.classList.remove('shut'); }, 900);
+    pick($('topTabs'), 'data-tab', tab); if (built === tab) planTabs();
+    lead(p); clearTimeout(t1);
+    if (reduce) { planTabs(); fill(p); return; }
+    c.classList.add('shut'); box.classList.toggle('shut', built !== tab);
+    t1 = setTimeout(function () { planTabs(); fill(p); void c.offsetWidth; c.classList.remove('shut'); box.classList.remove('shut'); }, 340);
   }
   $('topTabs').addEventListener('click', function (e) { var b = e.target.closest('button[data-tab]'); if (b) swap(b.getAttribute('data-tab'), state.plan[b.getAttribute('data-tab')]); });
   $('planTabs').addEventListener('click', function (e) { var b = e.target.closest('button[data-plan]'); if (b) swap(state.tab, b.getAttribute('data-plan')); });
-  function arrows(box, attr, pick) {
+  function arrows(box, attr, choose) {
     box.addEventListener('keydown', function (e) {
       if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(e.key) < 0) return;
       var bs = Array.prototype.slice.call(box.querySelectorAll('button[' + attr + ']')), i = bs.indexOf(document.activeElement); if (i < 0) return;
       e.preventDefault();
       var n = e.key === 'Home' ? 0 : e.key === 'End' ? bs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length;
-      var v = bs[n].getAttribute(attr); pick(v);
+      var v = bs[n].getAttribute(attr); choose(v);
       var nb = box.querySelector('button[' + attr + '="' + v + '"]'); if (nb) nb.focus();
     });
   }
@@ -136,9 +117,7 @@
     var m = location.hash.match(/^#plan-(web|ai)-([a-z]+)$/);
     if (m && idxOf(m[1], m[2]) === DATA[m[1]].map(function (p) { return p.id; }).indexOf(m[2])) { state.tab = m[1]; state.plan[m[1]] = m[2]; }
   })();
-  syncTop(); buildPlanTabs(); fill(find(state.tab, state.plan[state.tab]));
-  window.addEventListener('resize', function () { moveInd($('topTabs'), $('topInd')); moveInd($('planTabs'), $('planInd')); });
-  if (document.fonts) document.fonts.ready.then(function () { moveInd($('topTabs'), $('topInd')); moveInd($('planTabs'), $('planInd')); });
+  pick($('topTabs'), 'data-tab', state.tab); planTabs(); lead(find(state.tab, state.plan[state.tab])); fill(find(state.tab, state.plan[state.tab]));
 
   /* ---------- reveals ---------- */
   var io = new IntersectionObserver(function (es) {
@@ -155,9 +134,9 @@
   function flag(el, name, on) { if (el['_' + name] !== on) { el['_' + name] = on; el.classList.toggle(name, on); } }
   function seen(id) { var b = boxes[secs.indexOf($(id))]; return b.y < Tick.y + Tick.H && b.y + b.h > Tick.y; }
   Tick.add(function () {
-    var y = Tick.y, k = 0;
-    if (Math.abs(y - wasY) < .5 && here) return;
-    flag(nav, 'hide', (y > wasY && y > Tick.H * .9) || root.classList.contains('in-world')); flag(nav, 'moved', y > 40); wasY = y;
+    var y = Tick.y, k = 0, by = y - wasY;
+    if (Math.abs(by) < .5 && here) return;
+    flag(nav, 'hide', root.classList.contains('in-world') || (Math.abs(by) < .5 ? !!nav._hide : by > 0 && y > Tick.H * .9)); flag(nav, 'moved', y > 40); wasY = y;
     bead.style.transform = 'translate3d(0,' + (y / page * 100).toFixed(2) + 'vh,0)';
     boxes.forEach(function (b, i) { if (b.y < y + Tick.H / 2) k = i; });
     if (secs[k] !== here) { here = secs[k]; $('railName').textContent = here.dataset.sec; window.dispatchEvent(new CustomEvent('section', { detail: here })); }
@@ -168,15 +147,19 @@
   function tick() { try { $('clock').textContent = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST'; } catch (e) {} }
   tick(); setInterval(tick, 30000);
   $('copy').addEventListener('click', function () {
-    var mail = 'sameershourya22@gmail.com', done = function () { $('copied').textContent = 'Copied'; setTimeout(function () { $('copied').textContent = ''; }, 1800); }, open = function () { location.href = 'mailto:' + mail; };
+    var mail = 'sameershourya22@gmail.com', done = function () { $('copied').textContent = 'Copied'; $('copied').className = 'on'; clearTimeout(t2); t2 = setTimeout(function () { $('copied').className = ''; }, 1900); }, open = function () { location.href = 'mailto:' + mail; };
     if (navigator.clipboard) navigator.clipboard.writeText(mail).then(done, open); else open();
   });
 
-  /* the name in the footer always spans the page */
-  function fitMark() { var m = $('mark'); m.style.fontSize = '100px'; var w = 0; [].forEach.call(m.children, function (c) { w += c.getBoundingClientRect().width; }); m.style.fontSize = Math.floor(100 * m.clientWidth / w * .995 * 10) / 10 + 'px'; }
+  /* the name in the footer always spans the page, on one line or, where the page is narrow, on two. .07 is the empty edge of the first and last letter */
+  function fitMark() {
+    var m = $('mark'), css = getComputedStyle(m), size = parseFloat(css.fontSize), a = m.children[0].getBoundingClientRect().width, b = m.children[1].getBoundingClientRect().width;
+    var fit = m.parentNode.clientWidth / ((css.flexDirection === 'column' ? Math.max(a, b) : a + b) / size - .07);
+    if (Math.abs(fit - size) > .2) m.style.fontSize = fit.toFixed(1) + 'px';
+  }
   Tick.measure(fitMark);
 
-  window.Plans = { find: find, fmt: fmt, swap: swap };
+  window.Plans = { all: DATA, find: find, fmt: fmt, swap: swap, feats: feats, now: function () { return { tab: state.tab, id: state.plan[state.tab] }; } };
 
   /* ---------- arrival: wait for the craft and the fonts, but never long ---------- */
   document.addEventListener('DOMContentLoaded', function () {

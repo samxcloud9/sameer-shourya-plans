@@ -2,7 +2,7 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); }, plans = window.Plans;
   var log = $('log'), form = $('askform'), input = $('askin'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var asked = [], wants = '', queue = Promise.resolve();
+  var asked = [], wants = '', queue = Promise.resolve(), said = {};
   function rs(tab, id) { return '₹' + plans.fmt(plans.find(tab, id).price); }
   var E = rs('web', 'essential'), G = rs('web', 'growth'), P = rs('web', 'premium'), A = rs('ai', 'assistant'), B = rs('ai', 'bundle');
 
@@ -27,38 +27,82 @@
   ];
   var LOST = 'I only know Sameer’s plans, prices and process, so I won’t guess. Send him this chat from the enquiry card and he can answer.';
 
-  function add(cls, text) {
-    var p = document.createElement('p'); p.className = 'msg ' + cls;
-    if (cls === 'bot wait') { p.setAttribute('aria-hidden', 'true'); p.innerHTML = '<i></i><i></i><i></i>'; } else p.textContent = text;
-    log.append(p); log.scrollTo({ top: log.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
-    return p;
-  }
-  function set(id, value) {
-    var d = $(id); if (d.textContent === value) return;
-    d.textContent = value; d.classList.remove('new'); void d.offsetWidth; d.classList.add('new');
-  }
+  /* the rest of the ship, if it is aboard */
+  function pulse(k) { if (window.Flight && Flight.pulse) Flight.pulse(k); }
+  function speak(text) { if (window.Sound && Sound.on && Sound.speak) Sound.speak(text); }
+  function tell(el, text) { if (window.Glyphs && Glyphs.set) Glyphs.set(el, text, { by: 'word', now: true }); else el.textContent = text; }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, reduce ? 0 : ms); }); }
   function clock() { return new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST'; }
 
+  /* ---------- the conversation ---------- */
+  var glide = { duration: 1150, easing: 'cubic-bezier(.16,1,.3,1)', composite: 'add' };
+  function line(cls) { var p = document.createElement('p'); p.className = 'msg ' + cls; return p; }
+  /* puts a line at the foot of the log, in place of another if given; everything above glides up to make room.
+     Two reads per message, inside a contained box, never in a frame. */
+  function place(p, out) {
+    var above = out ? out.previousElementSibling : log.lastElementChild, from = above ? above.offsetTop - log.scrollTop : 0, c = log.children, by, i;
+    if (out) out.remove();
+    log.append(p); log.scrollTop = 1e7;
+    if (reduce || !above || !p.animate) return;
+    by = from - (above.offsetTop - log.scrollTop); if (!by) return;
+    for (i = Math.max(0, c.length - 10); i < c.length - 1; i++) c[i].animate([{ transform: 'translateY(' + by + 'px)' }, { transform: 'translateY(0)' }], glide);
+  }
+  /* Screen readers get the sentence once, in plain English; the visible copy may arrive in the ship's own script first. */
+  function utter(p, text) {
+    var sr = document.createElement('span'), say = document.createElement('span');
+    sr.className = 'sr'; say.className = 'say'; say.setAttribute('aria-hidden', 'true'); sr.textContent = say.textContent = text;
+    p.replaceChildren(sr, say); return say;
+  }
+  function answer(text, out) { var p = line('bot'), say = utter(p, text); place(p, out); tell(say, text); speak(text); }
+  function question(text) {
+    var p = line('you'); p.textContent = text; place(p);
+    if (!reduce && p.animate) p.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 1000, easing: glide.easing });
+  }
+  /* while it thinks, it turns your own first letters over in its script */
+  function think(text) {
+    var p = line('bot wait'), signs = ((text.toLowerCase().match(/[a-z0-9]/g) || []).join('') + 'sam').slice(0, 3);
+    p.setAttribute('aria-hidden', 'true');
+    signs.split('').forEach(function (s, n) { var i = document.createElement('i'); i.className = 'xeno'; i.textContent = s; i.style.setProperty('--n', n); p.append(i); });
+    place(p); return p;
+  }
+
+  /* ---------- the enquiry it writes for the owner ---------- */
+  function set(id, value, order) {
+    if (said[id] === value) return; said[id] = value;
+    wait(order * 170).then(function () { var d = $(id), row = d.parentNode; tell(d, value); row.className = row.className === 'lit' ? 'lit again' : 'lit'; });
+  }
+
   function ask(text) {
-    add('you', text);
-    queue = queue.then(function () { return wait(250); }).then(function () {
-      var dots = add('bot wait');
-      return wait(800).then(function () {
+    question(text); pulse(.4);
+    queue = queue.then(function () { return wait(450); }).then(function () {
+      var signs = think(text); pulse(.14);
+      return wait(750).then(function () { pulse(.2); return wait(700); }).then(function () {
         var t = text.toLowerCase(), hit = TOPICS.filter(function (x) { return x[0].test(t); })[0];
-        dots.remove(); add('bot', hit ? hit[2] : LOST);
+        answer(hit ? hit[2] : LOST, signs);
         if (hit && hit[1] && asked.indexOf(hit[1]) < 0) asked.push(hit[1]);
         if (!hit) asked.push('“' + text.slice(0, 80) + '”');
         if (hit && hit[3]) wants = hit[3];
-        set('sTime', clock());
-        set('sAsk', asked.join(', ') || 'Just said hello');
-        set('sWant', wants || 'Not said yet');
-        set('sNext', hit ? 'Follow up with a quote' : 'Needs a reply from you');
+        set('sTime', clock(), 0);
+        set('sAsk', asked.join(', ') || 'Just said hello', 1);
+        set('sWant', wants || 'Not said yet', 2);
+        set('sNext', hit ? 'Follow up with a quote' : 'Needs a reply from you', 3);
         $('sSend').href = 'mailto:sameershourya22@gmail.com?subject=' + encodeURIComponent('Enquiry from your website') +
           '&body=' + encodeURIComponent('Hi Sameer,\n\nI asked about: ' + (asked.join(', ') || 'your plans') + (wants ? '\nInterested in: ' + wants : '') + '\n\nMy business: ');
+        $('sSend').classList.remove('dark'); // there is something to send now: the lens lights up
       });
     });
   }
-  $('chips').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) ask(b.textContent); });
-  form.addEventListener('submit', function (e) { e.preventDefault(); var v = input.value.trim(); if (v) { input.value = ''; ask(v); } });
+  [].forEach.call($('chips').children, function (b) { b.dataset.q = b.textContent; });
+  $('chips').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { b.classList.add('asked'); ask(b.dataset.q); } });
+  form.addEventListener('submit', function (e) { e.preventDefault(); var v = input.value.trim(); if (v) { input.value = ''; ask(v); } else input.focus(); });
+
+  /* it greets you when you first come near */
+  var hello = log.querySelector('.msg'), greeting = hello.textContent, say = utter(hello, greeting);
+  if (!reduce && window.IntersectionObserver) new IntersectionObserver(function (es, io) {
+    if (es[0].isIntersecting) { io.disconnect(); if (log.children.length === 1) { tell(say, greeting); speak(greeting); } }
+  }, { threshold: .01 }).observe(hello);
+
+  /* the wheel belongs to the page until the conversation is long enough to scroll */
+  function hold() { log.toggleAttribute('data-lenis-prevent', log.scrollHeight > log.clientHeight + 2); }
+  Tick.measure(hold); new MutationObserver(hold).observe(log, { childList: true });
 })();

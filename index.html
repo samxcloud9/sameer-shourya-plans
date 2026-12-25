@@ -22,16 +22,18 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@400;500;600&family=Unbounded:wght@200..500&display=swap">
 <link rel="preload" as="font" type="font/woff2" href="fonts/xeno.woff2" crossorigin>
 <link rel="stylesheet" href="css/core.css">
+<link rel="stylesheet" href="css/script.css">
 <link rel="stylesheet" href="css/hull.css">
 <link rel="stylesheet" href="css/decks.css">
 <link rel="stylesheet" href="css/orrery.css">
+<link rel="stylesheet" href="css/name.css">
 <link rel="preload" as="image" href="img/eksaath.webp" media="(min-width:761px) and (min-aspect-ratio:4/5)">
 <link rel="preload" as="image" href="img/eksaath-phone.webp" media="(max-width:760px),(max-aspect-ratio:4/5)">
 </head>
 <body>
 <canvas id="craft" aria-hidden="true"></canvas>
-<div class="loader" id="loader" aria-hidden="true"><span class="num xeno" id="lnum">00</span></div>
-<div class="cur" id="cur" aria-hidden="true"></div>
+<div class="loader" id="loader" aria-hidden="true"><div class="lid"><i></i></div><div class="lid low"><i></i></div><div class="count"><span class="num xeno" id="lnum">00</span><span class="num plain" id="lnumPlain"></span></div><div class="load-seam" id="loadSeam"><i></i></div></div>
+<div class="cur" id="cur" aria-hidden="true"><i class="drop"></i><i class="iris"></i></div>
 
 <header class="nav" id="nav">
   <a class="brand voice" href="#top" aria-label="Sameer Shourya, back to top">Sameer.Shourya</a>
@@ -40,7 +42,7 @@
     <a class="lens small" href="#plans">Get a quote</a>
   </nav>
 </header>
-<div class="rail" id="rail" aria-hidden="true"><span class="xeno" id="railName">Arrival</span><i></i></div>
+<div class="rail" id="rail" aria-hidden="true"><b><i></i></b><span class="xeno" id="railName">Arrival</span></div>
 
 <main id="top">
 
@@ -51,7 +53,7 @@
       <div class="hero-foot">
         <p class="lede">I design and build websites that bring you customers, and AI assistants that answer them at any hour. Clear one-time prices.</p>
         <div class="acts"><a class="lens" href="#plans">View plans</a><a class="lens dark" href="#work">See my work</a></div>
-        <p class="live">Taking new projects</p>
+        <p class="live alive">Taking new projects</p>
       </div>
     </div>
     <div class="reel" id="reel" aria-hidden="true">
@@ -90,7 +92,7 @@
       <div class="chips" id="chips" aria-label="Suggested questions" role="group">
         <button class="chip" type="button">How much is a website?</button><button class="chip" type="button">How long does it take?</button><button class="chip" type="button">Can I take online payments?</button><button class="chip" type="button">Website kitne ki hai?</button><button class="chip" type="button">What does the AI assistant do?</button>
       </div>
-      <form class="askform" id="askform"><label class="sr" for="askin">Your question</label><input id="askin" autocomplete="off" maxlength="200" placeholder="Type a question"><button class="lens small" type="submit">Ask</button></form>
+      <form class="askform" id="askform"><label class="sr" for="askin">Your question</label><input id="askin" autocomplete="off" enterkeyhint="send" maxlength="200" placeholder="Type a question"><button class="lens small" type="submit">Ask</button></form>
     </div>
     <aside class="slip" aria-labelledby="slipH">
       <div class="slip-head"><h3 class="voice" id="slipH" data-voice>Your side of it</h3>
@@ -101,7 +103,7 @@
         <div><dt>Wants</dt><dd id="sWant"></dd></div>
         <div><dt>Next</dt><dd id="sNext"></dd></div>
       </dl>
-      <a class="lens" id="sSend" href="mailto:sameershourya22@gmail.com?subject=Enquiry%20from%20your%20website">Send this to Sameer</a>
+      <a class="lens dark" id="sSend" href="mailto:sameershourya22@gmail.com?subject=Enquiry%20from%20your%20website">Send this to Sameer</a>
     </aside>
   </div>
 </section>
@@ -109,54 +111,56 @@
 <section class="plans" id="plans" data-sec="Plans" aria-labelledby="plansH">
   <div class="wrap">
     <h2 class="voice" id="plansH" data-voice>Pick your plan.</h2>
-    <div class="finder" id="finder" aria-live="polite"></div>
-    <div class="ctrls">
+    <div class="finder rv" id="finder" role="group" aria-labelledby="plansH"></div>
+    <div class="ctrls rv">
       <div class="seg top" role="tablist" aria-label="Services" id="topTabs">
         <div class="ind" id="topInd" aria-hidden="true"></div>
-        <button role="tab" data-tab="web" aria-selected="true">Website plans</button>
-        <button role="tab" data-tab="ai" aria-selected="false" tabindex="-1">AI automation</button>
+        <button role="tab" type="button" aria-controls="content" data-tab="web" aria-selected="true">Website plans</button>
+        <button role="tab" type="button" aria-controls="content" data-tab="ai" aria-selected="false" tabindex="-1">AI automation</button>
       </div>
-      <div class="seg sub" role="tablist" aria-label="Plans" id="planTabs"></div>
+      <div class="seg sub" role="tablist" aria-label="Plans" id="planTabs"><div class="ind" id="planInd" aria-hidden="true"></div></div>
     </div>
-    <article class="stage" id="content" aria-live="polite">
-      <div class="ca">
-        <span class="tag" id="cTag"></span>
+    <div class="stage" id="content" role="tabpanel" aria-labelledby="cName" aria-live="polite">
+      <div class="ca rv">
+        <p class="tag" id="cTag"></p>
         <h3 class="voice pname" id="cName"></h3>
-        <p class="blurb" id="cBlurb"></p>
-        <div class="pmeta"><span id="cFrom"></span><span class="price voice" id="cPrice">₹0</span><span>one-time</span></div>
-        <p class="note" id="cNote"></p>
-        <a class="lens" id="cCta" href="#"><span id="cCtaT" data-t="Choose">Choose</span></a>
+        <div class="hold"><p class="blurb" id="cBlurb"></p></div>
+        <div class="pmeta"><span class="from" id="cFrom"></span><span class="price voice" id="cPrice">₹0</span><span class="once">one-time</span></div>
+        <a class="lens" id="cCta" href="#"><span id="cCtaT">Choose</span></a>
+        <div class="hold"><p class="note" id="cNote"></p></div>
       </div>
       <span class="seat" data-pose="plan"></span>
-      <div class="cb"><p class="lead" id="cLead"></p><ul class="feats" id="cFeats"></ul></div>
-    </article>
+      <div class="cb rv" id="cb"><p class="lead" id="cLead"></p><div class="hold"><ul class="feats" id="cFeats" role="list"></ul></div></div>
+    </div>
   </div>
 </section>
 
 <section class="compare" id="compare" data-sec="Compare" aria-labelledby="cmpH">
   <div class="wrap">
     <h2 class="voice" id="cmpH" data-voice>Every plan, compared.</h2>
-    <div class="swrow"><button class="sw" role="switch" aria-checked="false" aria-labelledby="swl" aria-controls="cmp" id="sw"><span class="knob"></span></button><span id="swl">Show the full comparison</span></div>
-    <div class="cmp" id="cmp"><div><div class="tbox"><table>
-      <thead><tr><th scope="col">Feature</th><th scope="col"><b class="voice">Essential</b>₹8,000</th><th scope="col"><b class="voice">Growth</b>₹14,000 <span class="rec">Pick</span></th><th scope="col"><b class="voice">Premium</b>₹20,000</th></tr></thead>
-      <tbody id="cmpBody"></tbody>
+    <button class="sw rv" role="switch" type="button" aria-checked="false" aria-controls="cmp" id="sw"><span class="eye" aria-hidden="true"><i></i><i></i><i></i><span class="look" id="look"><b class="knob"></b></span></span><span id="swl">Show the full comparison</span></button>
+    <div class="cmp" id="cmp"><div><div class="tbox"><table role="table" aria-labelledby="cmpH">
+      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Feature</th><th role="columnheader" scope="col"><b class="voice">Essential</b>₹8,000</th><th role="columnheader" scope="col"><b class="voice">Growth</b>₹14,000 <span class="rec">Pick</span></th><th role="columnheader" scope="col"><b class="voice">Premium</b>₹20,000</th></tr></thead>
+      <tbody role="rowgroup" id="cmpBody"></tbody>
     </table></div></div></div>
   </div>
 </section>
 
 <section class="name" id="name" data-sec="Name" aria-labelledby="nameH">
   <canvas id="grown" aria-hidden="true"></canvas>
-  <span class="seat" data-pose="grower"></span>
   <h2 class="voice" id="nameH" data-voice>Now put your name on it.</h2>
-  <form id="bizForm"><label class="sr" for="biz">Your business name</label><input id="biz" maxlength="28" autocomplete="organization" placeholder="Type your business name"><a class="lens small" id="bizGo" href="mailto:sameershourya22@gmail.com?subject=Let%E2%80%99s%20build%20my%20site"><span id="bizT">Build my site</span></a></form>
+  <span class="seat" data-pose="grower"></span>
+  <form id="bizForm"><label class="sr" for="biz">Your business name</label><span class="pen"><input id="biz" maxlength="28" autocomplete="organization" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="Type your business name"></span><a class="lens small" id="bizGo" href="mailto:sameershourya22@gmail.com?subject=Let%E2%80%99s%20build%20my%20site"><span id="bizT">Build my site</span></a></form>
 </section>
 
 <section class="launch" id="launch" data-sec="Launch" aria-labelledby="launchH">
-  <div class="orrery" id="orrery"><span class="seat" data-pose="core"></span><div class="moons" id="moons" aria-hidden="true"><span>WhatsApp assistant</span><span>Online payments</span><span>Smart finder</span><span>Your domain</span><span>Google Sheet leads</span><span>Local SEO</span><span>Blog and FAQ</span><span>Click to call</span><span>SSL security</span><span>Smooth animations</span><span>Google Maps</span><span>Priority support</span><span>Daily summary</span><span>Your brand colours</span></div></div>
+  <div class="orrery" id="orrery"><span class="seat" data-pose="core"></span><div class="moons" id="moons" aria-hidden="true"><span>Local SEO</span><span>Your domain</span><span>Click to call</span><span>Smart finder</span><span>Google Maps</span><span>SSL security</span><span>Blog and FAQ</span><span>Daily summary</span><span>WhatsApp assistant</span><span>Online payments</span><span>Your brand colours</span><span>Google Sheet leads</span><span>Priority support</span><span>Smooth animations</span></div></div>
   <div class="wrap">
     <h2 class="voice" id="launchH" data-voice>Full send. Let's build it.</h2>
-    <p>Pick a plan, send me your logo and a few photos, and your site can be live in days, not months.</p>
-    <div class="acts"><button class="lens" id="send" type="button">Full send</button><a class="lens dark" href="mailto:sameershourya22@gmail.com?subject=Let%27s%20build%20my%20site">Email me</a></div>
+    <div class="go">
+      <p>Pick a plan, send me your logo and a few photos, and your site can be live in days, not months.</p>
+      <div class="acts"><button class="lens" id="send" type="button">Full send</button><a class="lens dark" href="mailto:sameershourya22@gmail.com?subject=Let%27s%20build%20my%20site">Email me</a></div>
+    </div>
   </div>
 </section>
 
@@ -171,15 +175,17 @@
 <section class="info" id="contact" data-sec="Contact" aria-label="Good to know, and contact">
   <div class="wrap">
     <div class="grid">
-      <div class="rv"><h3 class="voice" data-voice>Good to know</h3><ul><li>Prices are one-time, for designing, building and launching, in Indian rupees, excluding GST where applicable.</li><li>50% is due to start the work and 50% when the website goes live.</li><li>Running costs are paid by you directly, on accounts in your own name: payment gateway fees (such as Razorpay's small fee on each online payment), and for the AI assistant, the WhatsApp Business API provider and AI usage.</li><li>Essential: domain and maintenance billed separately. Growth: domain included, maintenance can be added. Premium: both included.</li><li>You can move to a higher plan or add the AI assistant at any time.</li></ul></div>
-      <div class="rv"><h3 class="voice" data-voice>Next steps</h3><ol><li>Choose the plan, and whether to add the AI enquiry assistant.</li><li>Share your logo, the list of services or products you offer, prices and a few photos.</li><li>Review the first design, then go live and start receiving enquiries.</li></ol></div>
+      <div class="rv"><h2 class="voice" data-voice>Good to know</h2><ul role="list"><li>Prices are one-time, for designing, building and launching, in Indian rupees, excluding GST where applicable.</li><li>50% is due to start the work and 50% when the website goes live.</li><li>Running costs are paid by you directly, on accounts in your own name: payment gateway fees (such as Razorpay's small fee on each online payment), and for the AI assistant, the WhatsApp Business API provider and AI usage.</li><li>Essential: domain and maintenance billed separately. Growth: domain included, maintenance can be added. Premium: both included.</li><li>You can move to a higher plan or add the AI assistant at any time.</li></ul></div>
+      <div class="rv"><h2 class="voice" data-voice>Next steps</h2><ol role="list"><li>Choose the plan, and whether to add the AI enquiry assistant.</li><li>Share your logo, the list of services or products you offer, prices and a few photos.</li><li>Review the first design, then go live and start receiving enquiries.</li></ol></div>
     </div>
-    <div class="foot">
-      <span>India · <span id="clock">IST</span></span>
-      <span class="reach"><a class="slit" href="tel:+919204171707">9204171707</a><button class="slit" id="copy" type="button">sameershourya22@gmail.com</button><span id="copied" role="status"></span></span>
-      <a class="slit" href="#top">Back to top</a>
+    <div class="end">
+      <div class="foot">
+        <span class="when">India · <span id="clock">IST</span></span>
+        <span class="reach"><a class="slit" href="tel:+919204171707">9204171707</a><span class="mail"><button class="slit" id="copy" type="button">sameershourya22@gmail.com</button><span id="copied" role="status"></span></span></span>
+        <a class="slit" href="#top">Back to top</a>
+      </div>
+      <p class="mark voice" id="mark" aria-hidden="true"><span class="ln">Sameer<span class="seat dot" data-pose="dot"></span></span><span class="ln">Shourya</span></p>
     </div>
-    <p class="mark voice" id="mark" aria-hidden="true"><span>Sameer</span><span class="seat dot" data-pose="dot"></span><span>Shourya</span></p>
   </div>
 </section>
 </main>
@@ -190,11 +196,13 @@
 <script src="js/tick.js"></script>
 <script src="js/glyphs.js"></script>
 <script src="js/main.js"></script>
+<script src="js/hull.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/craft.js"></script>
 <script src="js/flight.js"></script>
 <script src="js/assistant.js"></script>
 <script src="js/finder.js"></script>
+<script src="js/decks.js"></script>
 <script src="js/name.js"></script>
 <script src="js/orrery.js"></script>
 </body>

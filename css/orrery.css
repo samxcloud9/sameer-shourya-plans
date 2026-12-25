@@ -1,0 +1,33 @@
+/* The launch: words at the upper left and along the lower edge, and between them, leaning like a galaxy, the craft with its fourteen moons. */
+.launch{display:flex;height:100vh;height:100svh;min-height:700px;overflow:hidden}
+.launch .wrap{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding-top:clamp(96px,13vh,150px);padding-bottom:clamp(40px,8vh,84px);pointer-events:none}
+.launch h2,.launch .go{pointer-events:auto}
+.launch .go{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:26px 48px;width:100%}
+.launch .go p{margin:0;max-width:27em;font-size:clamp(17px,1.25vw,20px);line-height:1.55;color:var(--dim)}
+.launch .acts{gap:20px 40px;margin-right:18px}
+/* while the craft is away the lens closes: its light sinks to a seam under the words */
+#send{transition:color .6s}#send::before,#send::after{transition:transform .9s var(--arrive)}
+#send[aria-disabled=true]{color:var(--dim);cursor:default}
+#send[aria-disabled=true]::before{transform:translateY(21px) scale(.8,.045)}#send[aria-disabled=true]::after{transform:translateY(21px) scale(.8,.07)}
+
+.orrery{position:absolute;inset:0;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:grab;-webkit-tap-highlight-color:transparent}
+.orrery.held{cursor:grabbing}
+.orrery .seat{position:absolute;left:49.5%;top:47%;width:clamp(150px,min(19vw,33svh),340px);aspect-ratio:1;height:auto;margin:0;transform:translate(-50%,-50%)}
+/* without the clockwork (no script, or a visitor who wants stillness on a small screen) the moons are a plain list */
+.moons{position:absolute;left:var(--pad);right:var(--pad);bottom:6%;display:flex;flex-wrap:wrap;justify-content:center;gap:.55em 1.5em;font:300 clamp(17px,1.95vw,31px)/1.25 var(--voice);letter-spacing:-.035em;pointer-events:none}
+.turning .moons{inset:0;display:block}
+.turning .moons span,.turning .moons i,.turning canvas{position:absolute;left:0;top:0;opacity:0;will-change:transform,opacity}
+.turning .moons span{white-space:nowrap;transform-origin:0 0}
+.turning .moons span::before{content:"";position:absolute;z-index:-1;inset:-.4em -.9em;background:radial-gradient(closest-side,rgba(0,0,0,.94) 58%,#0000)}
+.turning .moons i{width:60px;height:20px;margin:-10px 0 0 -30px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40'%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23eef3ec' stop-opacity='.42'/%3E%3Cstop offset='1' stop-color='%23eef3ec' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cellipse cx='60' cy='20' rx='60' ry='20' fill='url(%23g)'/%3E%3Cpath d='M24 20Q60 9 96 20Q60 31 24 20Z' fill='%23fbfdfa'/%3E%3C/svg%3E") 50%/100% 100% no-repeat}
+.orrery canvas{pointer-events:none}
+
+@media (max-width:1100px) and (max-aspect-ratio:1){.launch .wrap{padding-bottom:128px}}
+@media (max-width:760px){
+  .launch{flex-direction:column;height:auto;min-height:0}
+  .launch .wrap{padding-top:15vh;padding-bottom:0}
+  .launch .go{margin-top:26px;gap:30px}
+  .launch .acts{gap:16px 26px;margin:0;padding-left:9px}.launch .lens{padding:0 2.3em}
+  .orrery{position:relative;order:2;inset:auto;height:90vh;height:90svh;min-height:520px}
+  .orrery .seat{left:50%;top:44%;width:min(43vw,200px)}
+}

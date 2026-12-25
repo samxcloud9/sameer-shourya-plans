@@ -1,10 +1,11 @@
 /* Play: what the swarm and the pointer get up to when nobody needs an answer. They are a pair. The balls go wherever it goes, pick a
    game at random, get carried away, and drop everything the moment something happens to it. A game gives ball i of n a place in
-   viewport px around C, the middle of the pointer's body; the balls fly there on springs of their own (swarm.js). */
+   viewport px around C, the middle of the pointer's body; the balls fly there on springs of their own (swarm.js). duo.js can give them a
+   place of their own (Play.away), a part to play in one of its shows (Play.cast), or send a few of them to the pointer (Play.few). */
 window.Play = (function () {
   var A = window.Alive, T = window.Tick; if (!A || T.reduce) return null;
   var me = A.me, small = T.W < 761, S = small ? .74 : 1, R = small ? 3.6 : 4.7, TAU = 6.2832, C = { x: 0, y: 0 }, n = 0, B = [], trail = [], zip = 0, now = 0;
-  var g = { name: 'flock', t: 0, end: 1 }, last = ['', ''], dizzy = 0, veil = null, sky = null, out = { x: 0, y: 0, t: 0 }, over = null, sign = '', told = 0, peek = document.getElementById('peek'), Play;
+  var g = { name: 'flock', t: 0, end: 1 }, last = ['', ''], dizzy = 0, veil = null, sky = null, out = { x: 0, y: 0, t: 0 }, over = null, sign = '', told = 0, peek = document.getElementById('peek'), gap = { x: 0, y: 0 }, aim = null, pen = { x: 0, y: 0 }, away = null, few = 0, visits = 0, Play;
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function pos(v) { return Math.max(0, v); }
   function sing(f) { if (window.Sound && Sound.on) f(Sound); }
@@ -16,8 +17,8 @@ window.Play = (function () {
     B.forEach(function (b, i) { var dx = b.x - x, dy = b.y - T.y - y, d = Math.hypot(dx, dy); if (d < 14) { dx = Math.cos(i * 2.4); dy = Math.sin(i * 2.4); d = 1; } d = v * rnd(.7, 1.3) / d; b.vx = dx * d; b.vy = dy * d; b.free = .13; b.fall = fall || 0; });
     sing(function (s) { s.small(g.name === 'hide' ? 'chirp' : 'pop', g.name === 'hide' ? 17 : 8 + (Math.random() * 6 | 0), .12); s.note(8 + (Math.random() * 5 | 0), .35); });
   }
-  function along(s) {                                                        // the place s px back on the way the pointer came
-    for (var i = 1, p = trail[0] || [C.x, C.y], q, l; i < trail.length; i++) { q = trail[i]; l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; if (s <= l) return [p[0] + (q[0] - p[0]) * s / l, p[1] + (q[1] - p[1]) * s / l, (p[0] - q[0]) / l, (p[1] - q[1]) / l]; s -= l; p = q; }
+  function along(s, way) {                                                   // the place s px back on the way the pointer came, or on another way
+    way = way || trail; for (var i = 1, p = way[0] || [C.x, C.y], q, l; i < way.length; i++) { q = way[i]; l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; if (s <= l) return [p[0] + (q[0] - p[0]) * s / l, p[1] + (q[1] - p[1]) * s / l, (p[0] - q[0]) / l, (p[1] - q[1]) / l]; s -= l; p = q; }
     return [p[0], p[1], 1, 0];
   }
   function near(sel, most) {                                                 // the closest thing of that kind that can be seen
@@ -96,6 +97,15 @@ window.Play = (function () {
     },
     launch: function (i, o, t) { var a = i * 2.4; if (t < 1.35) put(o, C.x + Math.cos(a) * (26 + rnd(-3, 3) * t * 2), C.y + Math.sin(a) * (22 + rnd(-3, 3) * t * 2), 1.1, 10, 300); else put(o, C.x + (i - n / 2) * 3, t < 2.3 ? -260 - i * 14 : C.y - 30, 1.2, 16, t < 2.3 ? 60 : 26); }
   };
+  /* a few keep the pointer company while the rest are away: they circle it, wear it a crown, jump over it, or run round what it points at */
+  function visit(i, o, b) {
+    var h = me.hug, x = T.px + 4, y = T.py + 7, a = i * TAU / few, p, k, r;
+    if (h) { p = 9 - 5 * me.press; p = A.rim(h.x, h.y, h.w + p, h.h + p, h.r + p, T.t * 150 + i * A.rim.round(h.w + p, h.h + p, h.r + p) / few); put(o, p[0], p[1], 1 + .3 * Math.sin(T.t * 8 - i * .9), 8, 260, 2.6); return; }
+    if (visits % 3 === 1) { a += T.t * 2.6; put(o, x + Math.cos(a) * 25 * S, y - 27 * S + Math.sin(a) * 8 * S, .8 + .28 * Math.sin(a), 13 + 5 * Math.sin(a), 280, 2.4); return; }
+    if (visits % 3 === 2) { k = (T.t * .75 + i / few) % 1; r = Math.sin(k * 3.1416); put(o, x + Math.cos(k * 3.1416) * 40 * S * (i % 2 ? 1 : -1), y + (16 - 58 * r) * S, .9 + .4 * r, 8 + 20 * r, 300); return; }
+    a = b.p + T.t * b.s * 2; r = (24 + 22 * b.a + 8 * Math.sin(T.t * 2 + b.p * 5)) * S; put(o, x + Math.cos(a) * r, y + Math.sin(a) * r * .85, b.q, 12 + 8 * Math.sin(a), 90, 3.2);
+  }
+  var NEED = { juggle: 1, leap: 1, five: 1, eat: 1, twin: 1 };                // no fun without the pointer
   var ONLY = { chase: 1, ride: 1, gather: 1, dizzy: 1, nap: 1, race: 1, frame: 1, sign: 1, edge: 1 }, PICK = { tag: 4, moons: 3, birds: 3, juggle: 3, leap: 3, five: 3, hide: 3, snake: 3, eat: 3, face: 3, tower: 3, flower: 2, twin: 2 };
 
   function signOf(el) {                                                      // a small picture of whatever it points at
@@ -106,42 +116,45 @@ window.Play = (function () {
     return '';
   }
   function choose() {
-    var reading = me.text && me.rest > 1, list = [], name, el, k, i; for (k in PICK) if (last.indexOf(k) < 0) for (i = PICK[k]; i--;) list.push(k);
-    name = reading || (T.touch && last[0] !== 'birds') ? 'birds' : list[Math.random() * list.length | 0];                          // while you read, or hold a phone still, they sit down somewhere
+    var reading = !me.out && me.text && me.rest > 1, list = [], name, el, k, i; for (k in PICK) if (last.indexOf(k) < 0 && !(away && NEED[k])) for (i = PICK[k]; i--;) list.push(k);
+    name = reading || (T.touch && !me.out && last[0] !== 'birds') ? 'birds' : list[Math.random() * list.length | 0];                          // while you read, or hold a phone still, they sit down somewhere
     if (name === 'birds') { el = near('.impact .ln>span,h3.impact,.btn,.slip,.dock', reading || T.touch ? 900 : 420); sky = el && roost(el); if (!sky) name = 'moons'; }
     if (name === 'hide') { el = near('.btn,.chip,.slip,.msg,.dock,.seg', 400); if (!el) name = 'tag'; }
     last = [name, last[0]]; go(name, reading ? 12 : T.touch && name === 'birds' ? rnd(9, 14) : 0); if (name === 'hide') { g.el = el; veil = el.getBoundingClientRect(); g.end = T.t + rnd(3, 4.5); } if (name === 'eat') g.end = T.t + 3.4;
   }
 
   function step(dt, list) {
-    var t = T.t - g.t, sp = me.speed, want = '', b, d, p, i; B = list; n = B.length; C.x = me.x; C.y = me.y;
+    var t = T.t - g.t, sp = me.speed, want = '', b, d, p, i, own, scouts = list.length < 12, k;
+    few = scouts || T.touch ? 0 : Math.min(Play.few, list.length - 8); if (few && !Play.had) visits++; Play.had = few; n = list.length - few; B = few ? list.slice(0, n) : list;
+    pen.x = T.px; pen.y = T.py; away = scouts ? (me.out && !T.touch ? pen : null) : Play.away; own = away || me; if (own !== aim) { gap.x = aim ? C.x - own.x : 0; gap.y = aim ? C.y - own.y : 0; aim = own; if (away && NEED[g.name]) go('flock', .8); }      // from one place to another they glide
+    k = Math.exp(-4.5 * dt); gap.x *= k; gap.y *= k; C.x = own.x + gap.x; C.y = own.y + gap.y;
     if (!trail[0] || Math.hypot(me.tx + 5 - trail[0][0], me.ty + 9 - trail[0][1]) > 2) { trail.unshift([me.tx + 5, me.ty + 9]); if (trail.length > 90) trail.pop(); }
-    zip = T.damp(zip, T.clamp(sp / 900), sp > zip * 900 ? 14 : 5);
+    zip = T.damp(zip, T.clamp(sp / 900), sp > zip * 900 ? 14 : 5); Play.show = !scouts && Play.cast; if (Play.show) { veil = null; A.fat(0); if (g.name !== 'flock') go('flock', 1); g.t = T.t; g.end = T.t + 1; return; }
     if (me.over !== over) { over = me.over; sign = signOf(over); told = T.t; }
     if (g.name === 'launch' || g.name === 'bloom') { if (T.t < g.end) return; }
-    if (!me.here) want = 'edge'; else if (me.held) want = 'gather'; else if (dizzy > T.t) want = 'dizzy'; else if (me.asleep) want = 'nap';
+    if (away) want = ''; else if (me.out) want = sp > 620 || (g.name === 'chase' && zip > .14) ? 'chase' : ''; else if (!me.here) want = 'edge'; else if (me.held) want = 'gather'; else if (dizzy > T.t) want = 'dizzy'; else if (me.asleep) want = 'nap';
     else if (peek && peek.classList.contains('on')) want = 'frame'; else if (sign && T.t - told > .2 && T.t - told < 3.4 && !T.touch) want = 'sign'; else if (me.hug) want = 'race';
     else if (T.touch && Math.abs(T.vy) > 140) want = 'ride'; else if (sp > 620 || (g.name === 'chase' && zip > .14)) want = 'chase';
     if (want) { if (g.name !== want) go(want, 1e6); }
     else if (ONLY[g.name]) {                                                 // it stopped: they run into its back
-      if (g.name === 'chase') { d = Math.hypot(me.vx, me.vy) || 1; B.forEach(function (b, i) { b.vx += me.vx / d * rnd(120, 420); b.vy += me.vy / d * rnd(120, 420); }); A.jolt(.9); A.push(me.vx / d * 380, me.vy / d * 380); sing(function (s) { s.note(6, .35); }); }
+      if (g.name === 'chase' && !away) { d = Math.hypot(me.vx, me.vy) || 1; B.forEach(function (b, i) { b.vx += me.vx / d * rnd(120, 420); b.vy += me.vy / d * rnd(120, 420); }); A.jolt(.9); A.push(me.vx / d * 380, me.vy / d * 380); sing(function (s) { s.note(6, .35); }); }
       go('flock', T.touch ? .5 : rnd(.8, 1.8));
     } else if (T.t > g.end) { if (g.name === 'hide') burst(760, veil.left + veil.width / 2, veil.top + veil.height / 2); if (g.name === 'flock') choose(); else go('flock', rnd(.8, T.touch ? 1.2 : 2)); }
     t = T.t - g.t;
     /* what the games themselves need, frame by frame */
     if (g.name === 'tag') {
       if (!B[g.it]) { g.it = Math.random() * n | 0; g.prey = (g.it + 1) % n; g.next = 0; } b = B[g.it]; b.hot = 1; p = B[g.prey]; d = Math.hypot((p ? p.x : C.x) - b.x, (p ? p.y : C.y + T.y) - b.y);
-      if (d < (p ? 13 : 19) && T.t > g.next) { g.next = T.t + .35; i = g.it; if (p) g.it = g.prey; else { A.heat(.9); A.jolt(1); A.push((C.x - b.x) * 16, (C.y + T.y - b.y) * 16); g.it = (i + 3) % n; } g.prey = Math.random() < .22 ? -1 : (g.it + 1 + (Math.random() * (n - 2) | 0)) % n; if (g.prey === i) g.prey = -1; sing(function (s) { s.small('chirp', 15 + i % 4, .07); }); }
+      if (d < (p ? 13 : 19) && T.t > g.next) { g.next = T.t + .35; i = g.it; if (p) g.it = g.prey; else { A.heat(.9); A.jolt(1); A.push((C.x - b.x) * 16, (C.y + T.y - b.y) * 16); g.it = (i + 3) % n; } g.prey = !away && Math.random() < .22 ? -1 : (g.it + 1 + (Math.random() * (n - 2) | 0)) % n; if (g.prey === i) g.prey = -1; sing(function (s) { s.small('chirp', 15 + i % 4, .07); }); }
     } else if (g.name === 'juggle') { A.wear('flat', .15); if (Math.sin(T.t * 14.6) > .9) A.push(0, 46); }
     else if (g.name === 'five') A.reach(Math.cos(g.a), Math.sin(g.a), 16 + 3 * Math.sin(T.t * 8));
-    else if (g.name === 'hide') { veil = g.el.getBoundingClientRect(); if (t > .8 && C.x > veil.left - 26 && C.x < veil.right + 26 && C.y > veil.top - 26 && C.y < veil.bottom + 26) g.end = 0; }      // found you
+    else if (g.name === 'hide') { veil = g.el.getBoundingClientRect(); p = away ? pen : C; if (t > .8 && p.x > veil.left - 26 && p.x < veil.right + 26 && p.y > veil.top - 26 && p.y < veil.bottom + 26) g.end = 0; }      // found you
     else if (g.name === 'birds') {
-      b = sky.el.getBoundingClientRect(); sky.x = b.left; sky.y = b.top; d = Math.hypot(T.clamp(C.x, b.left + sky.at[0][0] - 70, b.left + sky.at[0][0] + 70) - C.x, b.top + sky.at[0][1] - 8 - C.y); if (b.top < 60 || b.top > T.H) g.end = 0;
-      if (t > 1.2 && d < 34 && !T.touch && sp > 40) { burst(620, C.x, C.y); go('flock', 1.2); }                                                           // shoo
+      p = away ? pen : C; b = sky.el.getBoundingClientRect(); sky.x = b.left; sky.y = b.top; d = Math.hypot(T.clamp(p.x, b.left + sky.at[0][0] - 70, b.left + sky.at[0][0] + 70) - p.x, b.top + sky.at[0][1] - 8 - p.y); if (b.top < 60 || b.top > T.H) g.end = 0;
+      if (t > 1.2 && d < 34 && !T.touch && (away ? me.fast : sp) > 40) { burst(620, p.x, p.y); go('flock', 1.2); }                                                           // shoo
     } else if (g.name === 'eat') {
       if (t > .4 && t < .76) A.wear('open', .08); else if (t >= .76 && t < .95) A.wear('shut', .08); if (t > .9 && !g.ate) { g.ate = 1; A.fat(15); A.jolt(1.3); sing(function (s) { s.small('boing', 3, .15); }); }
       if (t > 2.1 && !g.spat) { g.spat = 1; A.fat(0); A.wear('open', .22); A.jolt(1.5); A.push(0, 420); b = B[0]; b.x = C.x; b.y = C.y - 14 + T.y; b.vx = rnd(-300, 300); b.vy = -1050; b.fall = 1500; b.free = .42; sing(function (s) { s.small('pop', 14, .16); }); } if (t > 2.1) B[0].hot = pos(1 - (t - 2.1) / 1.2);
-    } else if (g.name === 'tower') { A.wear('flat', .15); if (T.t > g.end - .9 && !g.fell) { g.fell = 1; B.forEach(function (b) { b.free = .75; b.fall = 1700; b.vx = rnd(-280, 280); b.vy = rnd(-320, -60); }); A.jolt(1.4); sing(function (s) { s.small('boing', 5, .13); }); } }
+    } else if (g.name === 'tower') { if (!away) A.wear('flat', .15); if (T.t > g.end - .9 && !g.fell) { g.fell = 1; B.forEach(function (b) { b.free = .75; b.fall = 1700; b.vx = rnd(-280, 280); b.vy = rnd(-320, -60); }); if (!away) A.jolt(1.4); sing(function (s) { s.small('boing', 5, .13); }); } }
     else if (g.name === 'gather') { A.fat(21 * T.clamp(t * 1.9) + 5 * T.clamp((t - 1) / 2)); A.jolt(.15 + T.clamp(t / 3)); if (t > 1.2) A.heat(T.clamp((t - 1.2) / 2)); if (t > 3.4) { A.fat(0); B.forEach(function (b) { b.x = C.x; b.y = C.y + T.y; }); burst(1500, C.x, C.y); g.t = T.t; } }      // it can't hold them for ever
     else if (g.name === 'dizzy') A.push(Math.sin(T.t * 9) * 34, 0); else if (g.name === 'nap' && t < 1.3 && Math.sin(t * 9) < .05) A.jolt(.5);
     else if (g.name === 'frame') g.b = peek.getBoundingClientRect();
@@ -150,7 +163,7 @@ window.Play = (function () {
 
   A.hear(function (what, x, y) {
     if (what === 'born') Play.born = true; if (!n) return;
-    if (what === 'tap') { burst(640, C.x, C.y); if (!ONLY[g.name]) go('flock', 1.1); }
+    if (what === 'tap') { burst(640, x, y); if (!ONLY[g.name]) go('flock', 1.1); }
     else if (what === 'double') go('bloom', 1.6);
     else if (what === 'let go') { B.forEach(function (b) { b.x = C.x; b.y = C.y + T.y; }); burst(1350, C.x, C.y); go('flock', 1.5); }
     else if (what === 'shake') { burst(900, C.x, C.y); dizzy = T.t + 3; sing(function (s) { s.small('boing', 6, .14); }); }
@@ -162,8 +175,8 @@ window.Play = (function () {
   document.addEventListener('click', function (e) { if (n && e.target.closest && e.target.closest('#send')) go('launch', 3.6); });
 
   return Play = {
-    born: false, draw: null, get name() { return g.name; }, go: go, step: step, roost: function (sel) { sky = roost(document.querySelector(sel)); go('birds', 9); },
-    place: function (i, o, b) { (GAMES[g.name] || GAMES.flock)(i, o, T.t - g.t, b); },
+    born: false, draw: null, away: null, cast: null, few: 0, had: 0, show: null, put: put, along: along, burst: burst, tops: function (el) { var r = roost(el); return r && r.at; }, tail: function (i, o) { GAMES.chase(i, o); }, get name() { return g.name; }, go: go, step: step, roost: function (sel) { sky = roost(document.querySelector(sel)); go('birds', 9); },
+    place: function (i, o, b) { if (i >= n) visit(i - n, o, b); else if (Play.show) Play.show(i, o, b, n); else (GAMES[g.name] || GAMES.flock)(i, o, T.t - g.t, b); },
     cover: function (x, y) { return veil ? T.clamp((Math.max(veil.left - x, x - veil.right, veil.top - y, y - veil.bottom) + 5) / 8) : 1; }       // who hides is out of sight
   };
 })();

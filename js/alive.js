@@ -1,8 +1,8 @@
 /* Alive: one sheet of liquid metal floating over the page, only as big as what it has to show. The pointer lives in it, and so does
    the swarm (swarm.js), so when the two meet they melt together. The creature eats the arrow, points with its tip at the exact spot
    the arrow would, takes the shape of what it finds, reaches for other metal, has moods of its own, and is never alone: whatever
-   happens to it, it tells the swarm (A.hear), and the swarm can pull faces with it (A.wear, A.push, A.fat). On a touch screen it
-   lives beside the finger. */
+   happens to it, it tells the swarm (A.hear), and the swarm can pull faces with it (A.wear, A.push, A.fat). It can also go off on its
+   own (A.roam, led by duo.js): then a small drop stays behind and does the pointing. On a touch screen it lives beside the finger. */
 (function () {
   var T = window.Tick, M = window.METAL, root = document.documentElement, still = T.reduce, touch = T.touch;
   var cv = document.createElement('canvas'), gl = /[?&]gl=0/.test(location.search) ? null : cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
@@ -70,7 +70,7 @@
   function fine() { var one = window.devicePixelRatio || 1; return Math.min(1.8 + .45 * T.extra, one < 1.6 ? one * (1 + .5 * T.extra) : one); }      // small things deserve a finer grid than the screen's own
   function sheet(a, b, c, d) {                                              // makes room for a..c by b..d, in steps, so it is rarely resized
     var w = c - a, h = d - b, big = S.w > w * 2 + 192 || S.h > h * 2 + 192; S.loose = big ? S.loose + 1 : 0;
-    if (w > S.w || h > S.h || S.loose > 420 || S.dpr !== dpr) {
+    if (w > S.w || h > S.h || S.loose > 1300 || S.dpr !== dpr) {
       var most = A.page ? 1e4 : 1; S.w = Math.ceil(Math.min(Math.max(w + 40, w > S.w && S.w ? S.w * 1.6 : 0), Math.max(w, T.W * most + 40)) / 96) * 96; S.h = Math.ceil(Math.min(Math.max(h + 40, h > S.h && S.h ? S.h * 1.6 : 0), Math.max(h, T.H * most + 40)) / 96) * 96; S.loose = 0; S.dpr = dpr; S.x = 1e6;
       cv.width = Math.round(S.w * dpr); cv.height = Math.round(S.h * dpr); cv.style.width = S.w + 'px'; cv.style.height = S.h + 'px';
     }
@@ -111,7 +111,8 @@
     for (y = b; y < d; y += TILE) for (x = a; x < c; x += TILE) square(x, y, Math.min(x + TILE, c), Math.min(y + TILE, d), 0);
     /* then they are laid on the page, and the metal over them */
     var dusk = M.dusk(air); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST);
-    cast.use(); gl.uniform2f(cast('res'), W, H); gl.uniform3fv(cast('dusk'), dusk); i = Math.floor((a - S.x) * W / S.w); j = Math.floor((b - S.y) * H / S.h); r = Math.ceil((c - S.x) * W / S.w); k = Math.ceil((d - S.y) * H / S.h); gl.scissor(i, H - k, r - i, k - j); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    pass = { near: low, see: low, x: W / S.w, y: H / S.h, h: H, most: 99 }; cast.use(); gl.uniform2f(cast('res'), W, H); gl.uniform3fv(cast('dusk'), dusk);
+    for (y = b; y < d; y += TILE) for (x = a; x < c; x += TILE) square(x, y, Math.min(x + TILE, c), Math.min(y + TILE, d), 0);
     pass = { u: u, near: far, see: see, x: W / S.w, y: H / S.h, h: H, most: 9 };
     u.use(); gl.uniform2f(u('org'), S.x, S.y); gl.uniform2f(u('res'), W, H); gl.uniform1f(u('H'), H); gl.uniform1f(u('dpr'), dpr); gl.uniform1f(u('time'), still ? 2 : T.t); gl.uniform1f(u('wob'), wob); gl.uniform1f(u('tint'), tint);
     gl.uniform3fv(u('air'), air); gl.uniform3fv(u('dusk'), dusk); gl.uniform3fv(u('lead'), LEAD); gl.uniform4f(u('box'), ring.x, ring.y, ring.w, ring.h);
@@ -129,9 +130,11 @@
     if (inner) { k = ring.t + 14; a = Math.min(a, ring.x - ring.w - k); b = Math.min(b, ring.y - ring.h - k); c = Math.max(c, ring.x + ring.w + k + 4 + ring.lift); d = Math.max(d, ring.y + ring.h + k + 6 + ring.lift); }
     if (c <= a || d <= b) return;
     if (deep < 2 && m > pass.most && x1 - x0 > 30 && y1 - y0 > 30) { a = (x0 + x1) / 2; b = (y0 + y1) / 2; deep++; square(x0, y0, a, b, deep); square(a, y0, x1, b, deep); square(x0, b, a, y1, deep); square(a, b, x1, y1, deep); return; }
-    for (i = 0; i < m; i++) for (j = pick[i], k = 0; k < 4; k++) { ts[i * 4 + k] = seg[j + k]; tm[i * 4 + k] = mat[j + k]; }
-    if (m) { gl.uniform4fv(u('seg[0]'), sv[m]); gl.uniform4fv(u('mat[0]'), mv[m]); } gl.uniform1i(u('count'), m);
-    gl.uniform4f(u('hoop'), ring.r, inner ? ring.t : 0, ring.k, ring.lift);
+    if (u) {
+      for (i = 0; i < m; i++) for (j = pick[i], k = 0; k < 4; k++) { ts[i * 4 + k] = seg[j + k]; tm[i * 4 + k] = mat[j + k]; }
+      if (m) { gl.uniform4fv(u('seg[0]'), sv[m]); gl.uniform4fv(u('mat[0]'), mv[m]); } gl.uniform1i(u('count'), m);
+      gl.uniform4f(u('hoop'), ring.r, inner ? ring.t : 0, ring.k, ring.lift);
+    }
     x0 = Math.max(Math.round((x0 - S.x) * pass.x), Math.floor((a - S.x) * pass.x)); x1 = Math.min(Math.round((x1 - S.x) * pass.x), Math.ceil((c - S.x) * pass.x)); y0 = Math.max(Math.round((y0 - S.y) * pass.y), Math.floor((b - S.y) * pass.y)); y1 = Math.min(Math.round((y1 - S.y) * pass.y), Math.ceil((d - S.y) * pass.y));
     if (x1 > x0 && y1 > y0) { gl.scissor(x0, pass.h - y1, x1 - x0, y1 - y0); gl.drawArrays(gl.TRIANGLES, 0, 3); }
   }
@@ -161,8 +164,12 @@
     page: still,                                                             // the sheet lies on the page and scrolls with it (true), or floats with the window (false)
     lay: function (on) { if (A.page === on) return; A.page = on; cv.style.position = on ? 'absolute' : 'fixed'; S.x = S.y = 1e6; },
     /* the creature, for whoever wants to play with it: the middle of its body, its speed, how long it has been resting, what it is at */
-    me: { x: -999, y: -999, tx: -999, ty: -999, on: false, here: false, press: 0, held: 0, vx: 0, vy: 0, speed: 0, rest: 0, asleep: false, kind: 'drop', shape: 'drop', over: null, hug: null, text: false },
-    hear: function (fn) { ears.push(fn); },                                  // fn(what, x, y): tap, double, hold, let go, shake, sleep, wake, leave, back, key, born
+    me: { x: -999, y: -999, tx: -999, ty: -999, out: false, still: 0, fast: 0, on: false, here: false, press: 0, held: 0, vx: 0, vy: 0, speed: 0, rest: 0, asleep: false, kind: 'drop', shape: 'drop', over: null, hug: null, text: false },
+    hear: function (fn) { ears.push(fn); },                                  // fn(what, x, y): tap, double, hold, let go, shake, sleep, wake, leave, back, key, born, home
+    /* takes it away from the pointer, to a, b in viewport px. Call it every frame; when the calls stop it flies home. k is how hard it is pulled there, 0 puts it there exactly */
+    roam: function (a, b, k) { if (stage !== 'live') return; trip.t = T.t; trip.x = a; trip.y = b; trip.k = k; },
+    size: function (v) { big = v; },                                         // how large it is while it is away
+    splash: function (many, speed) { splash(many, speed); },
     wear: function (s, secs) { worn.s = s; worn.t = T.t + secs; },           // a face to pull for a moment
     push: function (a, b) { nudge[0] += a; nudge[1] += b; },
     fat: function (v) { fatter = v; },                                       // how much it has swallowed, as a radius in px
@@ -179,6 +186,7 @@
     colour: function (c) { for (var i = 0; i < 3; i++) air[i] = c[i]; },
     jolt: function (v) { jelly = Math.max(jelly, v); }
   };
+  var trip = { t: -1, x: 0, y: 0, k: 0 }, out = false, late = 0, page = 0, bead = 0, big = 1.4, grow = 1, idle = 0, pvx = 0, pvy = 0, was = [-99, -99], hang = null, role = 'drop';
   var jelly = 0, ears = [], worn = { s: '', t: -9 }, nudge = [0, 0], arm = [0, 0, 0], fatter = 0, limbs = [];
   function tell(what, a, b) { ears.forEach(function (fn) { fn(what, a, b); }); }
   root.classList.add('alive');
@@ -237,7 +245,7 @@
       var b = t.getBoundingClientRect(); kind = t.matches('.dock') ? 'tip' : t.id === 'sound' ? 'note' : t.id === 'send' ? 'bolt' : /^(mailto|tel)/.test(t.getAttribute('href') || '') || t.id === 'copy' ? 'heart' : 'ball';
       if (b.width < 660 && b.height < 130) {
         var c = getComputedStyle(t), text = !t.matches('.btn,.chip,.dock,.sound,.seg button,.askform button'); hug = { el: t, x: text ? 11 : 6, y: text ? 6 : 6, r: text ? 999 : (parseFloat(c.borderTopLeftRadius) || 0) + 6 };
-        if (ring.t < .3) { edge[0].x = edge[1].x = x; edge[2].x = edge[3].x = y; edge.forEach(function (e) { e.v = 0; }); }
+        if (ring.t < .3) { edge[0].x = edge[1].x = touch ? x : T.px; edge[2].x = edge[3].x = touch ? y : T.py; edge.forEach(function (e) { e.v = 0; }); }
       } else if (kind === 'ball') kind = 'drop';
     }
   }
@@ -247,31 +255,44 @@
   window.addEventListener('pointerdown', function (e) {
     if (!touch && e.pointerType === 'touch') return;
     if (touch) { hand.x = e.clientX; hand.y = e.clientY; hand.t = T.t; hand.on = true; meet(e.target); }
-    down = true; since = T.t; holding = false; jelly = 1; resting = 0; if (stage === 'live') splash(4, 300);
+    down = true; since = T.t; holding = false; jelly = 1; resting = 0; if (stage === 'live') splash(4, 300, out && !touch);
   }, { passive: true });
   ['pointerup', 'pointercancel', 'blur'].forEach(function (k) { window.addEventListener(k, function () {
-    if (!down) return; down = false; jelly = Math.max(jelly, .7); if (stage !== 'live') return;
-    if (holding) tell('let go', x, y); else if (k === 'pointerup') { tell(T.t - tapped < .36 ? 'double' : 'tap', x, y); tapped = T.t; }
+    if (!down) return; down = false; jelly = Math.max(jelly, .7); if (stage !== 'live') return; var a = touch ? x : T.px, b = touch ? y : T.py;
+    if (holding) tell('let go', a, b); else if (k === 'pointerup') { tell(T.t - tapped < .36 ? 'double' : 'tap', a, b); tapped = T.t; }
   }, { passive: true }); });
   if (touch) { window.addEventListener('touchmove', function (e) { var p = e.touches[0]; hand.x = p.clientX; hand.y = p.clientY; hand.t = T.t; hand.on = true; }, { passive: true }); ['touchend', 'touchcancel'].forEach(function (k) { window.addEventListener(k, function () { hand.on = false; }, { passive: true }); }); }
-  /* on a touch screen: just above the finger, or else on its seat */
+  function spring(gx, gy, k, c, dt) { for (var i = Math.ceil(dt / .008), h = dt / i; i--;) { fly[0] += ((gx - x) * k - fly[0] * c) * h; fly[1] += ((gy - y) * k - fly[1] * c) * h; x += fly[0] * h; y += fly[1] * h; } }
+  function lead(dt) {                                                        // it goes where it is led, and the page carries it along
+    if (!trip.k) { fly[0] = (trip.x - x) / dt; fly[1] = (trip.y - y) / dt; x = trip.x; y = trip.y; return; }
+    y -= T.y - page; spring(trip.x, trip.y, trip.k, 1.7 * Math.sqrt(trip.k), dt);
+  }
+  /* on a touch screen: just above the finger, or away, or else on its seat */
   function glide(dt) {
-    var near = hand.on || T.t - hand.t < 1.4, s = A.seat, gx = near ? hand.x : s ? s.x : T.W - 30, gy = near ? hand.y - 58 : s ? s.y : T.H * .56, i = Math.ceil(dt / .012), h = dt / i;
-    if (!A.page) { gx = T.clamp(gx, 24, T.W - 24); gy = T.clamp(gy, 84, T.H - 96); } if (!fly) { fly = [0, 0]; x = T.W * .7; y = -40; }
-    while (i--) { fly[0] += ((gx - x) * 62 - fly[0] * 11) * h; fly[1] += ((gy - y) * 62 - fly[1] * 11) * h; x += fly[0] * h; y += fly[1] * h; }
+    var near = hand.on || T.t - hand.t < 1.4, s = A.seat, gx = near ? hand.x : s ? s.x : T.W - 30, gy = near ? hand.y - 58 : s ? s.y : T.H * .56;
+    if (!fly) { fly = [0, 0]; x = T.W * .7; y = -40; } out = trip.t === T.t && !near; if (out) { lead(dt); return; }
+    if (!A.page) { gx = T.clamp(gx, 24, T.W - 24); gy = T.clamp(gy, 84, T.H - 96); } spring(gx, gy, 62, 11, dt);
     if (hug && !hand.on && T.t - hand.t > .5) { hug = over = null; kind = 'drop'; }
   }
   document.addEventListener('input', function (e) { tell('key'); if (e.target === over || document.activeElement === e.target) { jelly = Math.max(jelly, .5); belly.y.v -= 160; } });
 
+  /* with a mouse: it is the pointer, or it is away, or on its way back, faster and faster until it has caught up */
+  function travel(dt) {
+    var led = trip.t === T.t; if (led && !out) { out = true; fly = [vx, vy]; } if (!out) { x = T.px; y = T.py; return; }
+    if (led) { late = 0; lead(dt); return; }
+    late += dt; y -= T.y - page; var k = 90 + 1700 * late * late; spring(T.px, T.py, k, 1.75 * Math.sqrt(k), dt);
+    if (Math.hypot(T.px - x, T.py - y) < 9 || late > 1.4) { out = false; big = 1.4; jelly = 1.2; if (T.pointer) splash(3, 230); tell('home', T.px, T.py); }
+  }
+
   function heart() { return [x + SHAPE.drop[0][2] + D.x, y + SHAPE.drop[0][3] + D.y]; }                    // the middle of its body
   function crumb(a, b, va, vb, r) { if (crumbs.length < 9) crumbs.push({ x: a, y: b, vx: va, vy: vb, r: r, age: 0, way: null }); }
-  function splash(many, speed) { var h = shape === 'drop' ? heart() : [x, y], a = Math.random() * 6; for (var i = 0; i < many; i++) { a += 6.283 / many + (Math.random() - .5) * .7; crumb(h[0], h[1], Math.cos(a) * speed * (.7 + Math.random() * .5), Math.sin(a) * speed * (.7 + Math.random() * .5), 2 + Math.random() * 1.7); } }
+  function splash(many, speed, here) { var h = here ? [T.px + 4, T.py + 6] : shape === 'drop' ? heart() : [x, y], a = Math.random() * 6; for (var i = 0; i < many; i++) { a += 6.283 / many + (Math.random() - .5) * .7; crumb(h[0], h[1], Math.cos(a) * speed * (.7 + Math.random() * .5), Math.sin(a) * speed * (.7 + Math.random() * .5), 2 + Math.random() * 1.7); } }
 
   /* ---------- a mind of its own ---------- */
   function think(dt) {
     if (resting === 0) { brain.act = ''; brain.next = .9 + Math.random(); return; }
     if (brain.act) { brain.t += dt; if (brain.t > brain.len) { brain.act = ''; brain.next = resting + .5 + Math.random() * 1.7; } return; }
-    if (resting < brain.next || bond.on || kind !== 'drop' || asleep) return;
+    if (resting < brain.next || bond.on || role !== 'drop' || asleep) return;
     var pick = Math.random(), h = heart(), best = 230, a = Math.random() * 6.283; brain.t = 0; brain.dx = Math.cos(a); brain.dy = Math.sin(a);
     document.querySelectorAll('a,button,input').forEach(function (el) {                                    // is there something near worth pointing out?
       var b = el.getBoundingClientRect(), dx, dy, d; if (!b.width || b.bottom < 0 || b.top > T.H) return;
@@ -290,7 +311,7 @@
   /* ---------- metal calls to metal ---------- */
   function attract(dt) {
     guests.length = 0; metals.forEach(function (fn) { fn(guest); });
-    var h = heart(), best = null, gap = 1e6, i, g, d; if (kind !== 'drop' && kind !== 'hand' || stage !== 'live' || life < .5) guests.length = 0;
+    var h = heart(), best = null, gap = 1e6, i, g, d; if (out || role !== 'drop' && role !== 'hand' || stage !== 'live' || life < .5) guests.length = 0;
     for (i = 0; i < guests.length; i++) { g = guests[i]; d = Math.hypot(g.x - h[0], g.y - h[1]) - g.r - (bond.on && Math.hypot(g.x - bond.x, g.y - bond.y) < 40 ? 22 : 0); if (d < gap) { gap = d; best = g; } }
     if (best) { d = Math.hypot(best.x - h[0], best.y - h[1]) || 1; bond.dx = (best.x - h[0]) / d; bond.dy = (best.y - h[1]) / d; bond.x = best.x; bond.y = best.y; bond.r = best.r; bond.hot = best.hot; gap = d - best.r; bond.gap = gap; } else gap = 1e6;
     if (!bond.on && gap < 26) { bond.on = true; jelly = Math.max(jelly, .8); sing(function (s) { s.tick(); }); }
@@ -331,17 +352,19 @@
     if (touch) { if (!root.classList.contains('loaded')) return; glide(dt); if (stage === 'wait') { stage = 'live'; tell('born', x, y); } }
     var base = n; if (stage === 'wait' || stage === 'hang' || stage === 'fall') { surround(T.py + T.y, dt); hunt(dt); if (stage !== 'bite') return; }
     if (stage !== 'live') clock += dt;
-    if (!touch) { x = T.px; y = T.py; } var i, j, a, k, c, h, moved = Math.hypot(x - lx, y - ly), fast, free = kind === 'drop' && stage === 'live', here = touch || T.pointer;
-    if (stage === 'live' && here !== there) { there = here; tell(here ? 'back' : 'leave', x, y); }
-    if (down && !holding && T.t - since > .35) { holding = true; tell('hold', x, y); }
+    if (!touch) travel(dt); page = T.y; role = out ? 'drop' : kind;
+    var i, j, a, k, c, h, moved = Math.hypot(x - lx, y - ly), fast, free = role === 'drop' && stage === 'live', here = touch || T.pointer, px = touch ? x : T.px, py = touch ? y : T.py, firm = out ? 0 : press;
+    if (touch ? hand.on : px !== was[0] || py !== was[1] || Math.abs(T.vy) > 60) idle = 0; else idle += dt; pvx = T.damp(pvx, (px - was[0]) / dt, 16); pvy = T.damp(pvy, (py - was[1]) / dt, 16); was[0] = px; was[1] = py;
+    if (stage === 'live' && here !== there) { there = here; tell(here ? 'back' : 'leave', px, py); }
+    if (down && !holding && T.t - since > .35) { holding = true; tell('hold', px, py); }
     belly.x.v += nudge[0]; belly.y.v += nudge[1]; nudge[0] = nudge[1] = 0;
     vx = T.damp(vx, (x - lx) / dt, 16); vy = T.damp(vy, (y - ly) / dt, 16); lx = x; ly = y; fast = Math.hypot(vx, vy);
     if (moved > .5) { if (asleep) { asleep = false; startled = .16; jelly = 1.3; splash(3, 260); tell('wake', x, y); } resting = 0; } else resting += dt;
-    life = T.damp(life, here ? 1 : 0, here ? 13 : 16); surround(y + T.y, dt); jelly = T.damp(jelly, 0, 3.1); wob = .15 + .85 * jelly; press = T.damp(press, down ? 1 : 0, 20); startled -= dt;
-    if (window.Grown) life *= 1 - T.smooth(Grown.pull * 1.2);                                               // among the big letters it is one with them (metal.js takes over)
+    life = T.damp(life, here || out ? 1 : 0, here || out ? 13 : 16); grow = T.damp(grow, out ? big : 1, 7); surround(y + T.y, dt); jelly = T.damp(jelly, 0, 3.1); wob = .15 + .85 * jelly; press = T.damp(press, down ? 1 : 0, 20); startled -= dt;
+    if (window.Grown && !out) life *= 1 - T.smooth(Grown.pull * 1.2);                                               // among the big letters it is one with them (metal.js takes over)
 
     /* shaken hard, it comes apart for a moment */
-    k = vx > 420 ? 1 : vx < -420 ? -1 : 0; if (k && k !== side) { side = k; turns.push(T.t); while (turns[0] < T.t - .8) turns.shift(); if (turns.length > 5) { turns.length = 0; jelly = 1.6; splash(6, 460); tell('shake', x, y); } }
+    k = touch && out ? 0 : pvx > 420 ? 1 : pvx < -420 ? -1 : 0; if (k && k !== side) { side = k; turns.push(T.t); while (turns[0] < T.t - .8) turns.shift(); if (turns.length > 5) { turns.length = 0; jelly = 1.6; splash(6, 460); tell('shake', x, y); } }
 
     /* the body hangs behind the tip and is drawn after it, faster than you see; scrolling blows through it */
     wind = T.damp(wind, T.clamp(-T.vy * .011, -18, 18), 7);
@@ -351,14 +374,14 @@
     var thin = 1 / Math.sqrt(1 + k / 60);
 
     if (stage === 'live') {
-      think(dt); attract(dt); k = asleep; asleep = resting > 14 && free && !bond.on; if (asleep && !k) tell('sleep', x, y); k = Math.hypot(D.x, D.y);
-      shape = startled > 0 ? 'star' : worn.t > T.t && kind === 'drop' ? worn.s : asleep ? 'puddle' : kind === 'hand' ? (down ? 'fist' : 'hand') : kind === 'drop' ? (brain.act === 'stretch' ? (brain.t < .55 ? 'tall' : 'flat') : brain.act === 'split' && brain.t < .6 ? 'split' : touch ? 'pet' : 'drop') : kind;
+      think(dt); attract(dt); k = asleep; asleep = resting > 14 && free && !bond.on && !out; if (asleep && !k) tell('sleep', x, y); k = Math.hypot(D.x, D.y);
+      shape = startled > 0 ? 'star' : worn.t > T.t && role === 'drop' ? worn.s : asleep ? 'puddle' : role === 'hand' ? (down ? 'fist' : 'hand') : role === 'drop' ? (brain.act === 'stretch' ? (brain.t < .55 ? 'tall' : 'flat') : brain.act === 'split' && brain.t < .6 ? 'split' : touch || out ? 'pet' : 'drop') : role;
     } else swallow();
 
     /* the shape it is in, and the way it goes from one to the next: every limb on its own springs */
-    var to = SHAPE[shape], quick = stage === 'bite' ? 620 : 330, damp = stage === 'bite' ? 34 : 21, size = life * (1 - .16 * press), loose = shape === 'drop' || shape === 'flat' || shape === 'tall' || shape === 'gulp' || shape === 'pet' || shape === 'split' ? 1 : .2, breath = Math.sin(T.t * (asleep ? 1.5 : 2.6));
+    var to = SHAPE[shape], quick = stage === 'bite' ? 620 : 330, damp = stage === 'bite' ? 34 : 21, size = life * grow * (1 - .16 * firm), loose = shape === 'drop' || shape === 'flat' || shape === 'tall' || shape === 'gulp' || shape === 'pet' || shape === 'split' ? 1 : .2, breath = Math.sin(T.t * (asleep ? 1.5 : 2.6));
     for (i = 0; i < 6; i++) for (j = 0; j < 6; j++) M.pull(limbs[i][j], to[i][j], quick, damp, dt);
-    lift = T.damp(lift, (asleep ? 1.5 : shape === 'ball' || shape === 'beam' || shape === 'heart' ? 5 : 9) * (1 - .75 * press) + Math.min(9, fast * .006), 12);
+    lift = T.damp(lift, (asleep ? 1.5 : shape === 'ball' || shape === 'beam' || shape === 'heart' ? 5 : 9) * (1 - .75 * firm) + Math.min(9, fast * .006) + (out ? 5 : 0), 12);
     var beat = shape === 'heart' ? 1 + .13 * Math.pow(Math.max(0, Math.sin(T.t * 6.4)), 6) + .08 * Math.pow(Math.max(0, Math.sin(T.t * 6.4 - 1.1)), 6) : 1, pullx = loose * bond.dx * (bond.on ? 7 : 9 * bond.reach), pully = loose * bond.dy * (bond.on ? 7 : 9 * bond.reach);
     for (i = 0; i < 6; i++) {
       c = limbs[i]; k = loose === 1 && i === 0 ? 0 : loose; a = loose === 1 && i === 1 ? 1 : 0;                         // the first limb starts at the tip, the second ends in the tail
@@ -368,18 +391,27 @@
     h = [x + (limbs[0][2].x + D.x) * size + pullx, y + (limbs[0][3].x + D.y + wind) * size + pully];
 
     /* the ring it throws round what you can press */
-    a = null; if (hug && here && stage === 'live') { a = hug.el.getBoundingClientRect(); if (x < a.left - 3 || x > a.right + 3 || y < a.top - 3 || y > a.bottom + 3 || !a.width) { a = null; hug = over = null; kind = 'drop'; } }
-    if (a) { k = 4 * press; to = [a.left - hug.x + k, a.right + hug.x - k, a.top - hug.y + k * .7, a.bottom + hug.y - k * .7]; } else to = [x, x, y, y];
+    a = null; if (hug && here && stage === 'live') { a = hug.el.getBoundingClientRect(); if (px < a.left - 3 || px > a.right + 3 || py < a.top - 3 || py > a.bottom + 3 || !a.width) { a = null; hug = over = null; kind = 'drop'; } }
+    if (a) { k = 4 * press; to = [a.left - hug.x + k, a.right + hug.x - k, a.top - hug.y + k * .7, a.bottom + hug.y - k * .7]; } else to = [px, px, py, py];
     for (i = 0; i < 4; i++) M.pull(edge[i], to[i], a ? 300 : 420, a ? 21 : 34, dt); M.pull(hoop, a ? 1 : 0, a ? 260 : 420, a ? 20 : 36, dt);
-    ring.t = Math.max(0, hoop.x) * (2 + 1.1 * press) * life; ring.x = (edge[0].x + edge[1].x) / 2; ring.y = (edge[2].x + edge[3].x) / 2; ring.w = Math.max(2, (edge[1].x - edge[0].x) / 2); ring.h = Math.max(2, (edge[3].x - edge[2].x) / 2);
+    ring.t = Math.max(0, hoop.x) * (2 + 1.1 * press) * (out ? 1 : life); ring.x = (edge[0].x + edge[1].x) / 2; ring.y = (edge[2].x + edge[3].x) / 2; ring.w = Math.max(2, (edge[1].x - edge[0].x) / 2); ring.h = Math.max(2, (edge[3].x - edge[2].x) / 2);
     ring.r = Math.min(a ? hug.r : 999, ring.w, ring.h); ring.lift = 5 * (1 - .7 * press); if (ring.t < .25) ring.t = 0;
+
+    /* while it is away: a small drop with a body that swings behind it, or whatever the place calls for */
+    bead = T.damp(bead, out && here && !touch ? 1 : 0, out ? 15 : 22);
+    if (bead > .05) {
+      k = bead * (1 - .3 * press) * (window.Grown ? 1 - T.smooth(Grown.pull * 1.2) : 1); if (!hang) hang = P2(px, py); follow(hang, px, py, 420, 27, dt); c = hang.x.x - px; j = hang.y.x - py; h = Math.hypot(c, j); if (h > 16) { c *= 16 / h; j *= 16 / h; }
+      if (kind === 'beam') { limb(px, py - 11, px, py + 11, 1.7 * k, 1.7 * k, 2, 5); limb(px - 4, py - 13, px + 4, py - 13, 1.2 * k, 1.2 * k, 2, 5); limb(px - 4, py + 13, px + 4, py + 13, 1.2 * k, 1.2 * k, 2, 5); }
+      else if (a) ball(px, py, 5.2 * k, 3, 5); else limb(px, py, px + (7 + c) * k, py + (11 + j) * k, 1.9 * k, 7 * k, 3.4, 8);
+    } else hang = null;
+    h = [x + (limbs[0][2].x + D.x) * size + pullx, y + (limbs[0][3].x + D.y + wind) * size + pully];
 
     /* two bumps that never sit still: they wander under its skin, and run round the ring when there is one */
     for (i = 0; i < 2; i++) {
       c = buds[i]; a = .99 + 1.7 * Math.sin(T.t * (i ? -.83 : 1.21) + i * 2); k = 4.5 + 4.5 * Math.sin(T.t * (.9 + .3 * i) + i * 2);      // always on the side away from the tip
-      if (ring.t > 1) { j = rim(ring.x, ring.y, ring.w, ring.h, ring.r, (T.t * .13 + i * .5) * rim.round(ring.w, ring.h, ring.r)); c.x = T.damp(c.x, j[0] - x, 15); c.y = T.damp(c.y, j[1] - y, 15); c.r = T.damp(c.r, 3.3, 9); }
+      if (ring.t > 1 && !out) { j = rim(ring.x, ring.y, ring.w, ring.h, ring.r, (T.t * .13 + i * .5) * rim.round(ring.w, ring.h, ring.r)); c.x = T.damp(c.x, j[0] - x, 15); c.y = T.damp(c.y, j[1] - y, 15); c.r = T.damp(c.r, 3.3, 9); }
       else { c.x = T.damp(c.x, h[0] - x + Math.cos(a) * k * size, 22); c.y = T.damp(c.y, h[1] - y + Math.sin(a) * k * size, 22); c.r = T.damp(c.r, loose === 1 && stage === 'live' ? 4.3 : 0, 9); }
-      ball(x + c.x, y + c.y, c.r * life * thin, ring.t > 1 ? 3.4 : 5.2, lift);
+      ball(x + c.x, y + c.y, c.r * (ring.t > 1 && !out ? life : size) * thin, ring.t > 1 && !out ? 3.4 : 5.2, lift);
     }
 
     M.pull(fat, fatter, 210, 13, dt); if (fat.x > .5) ball(h[0], h[1], fat.x * life, 6, lift + 4);
@@ -407,7 +439,7 @@
       if (c.r < .4 || (c.age > (c.way ? 2.1 : .3) && Math.hypot(h[0] - c.x, h[1] - c.y) < 11) || c.age > 5) { crumbs.splice(i, 1); jelly = Math.max(jelly, .35); }
     }
     k = 100 * Math.round(8 * tint); a = A.page ? T.y : 0; for (i = base; i < n; i++) { if (up[i] >= 0) mat[i * 4 + 3] += k; seg[i * 4 + 1] += a; seg[i * 4 + 3] += a; }
-    c = A.me; c.x = h[0]; c.y = h[1]; c.tx = x; c.ty = y; c.on = life > .3 && kind !== 'beam'; c.here = here && stage === 'live'; c.press = press; c.held = holding && down ? T.t - since : 0;
+    c = A.me; c.x = h[0]; c.y = h[1]; c.tx = x; c.ty = y; c.out = out; c.still = idle; c.fast = Math.hypot(pvx, pvy); c.on = !out && life > .3 && role !== 'beam'; c.here = here && stage === 'live'; c.press = press; c.held = holding && down ? T.t - since : 0;
     c.vx = vx; c.vy = vy; c.speed = fast; c.rest = resting; c.asleep = asleep; c.kind = kind; c.shape = shape; c.hug = ring.t > 1 ? ring : null; ring.y += a;
   }, 13);
 })();

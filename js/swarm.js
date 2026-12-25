@@ -36,7 +36,12 @@
     eye: [arc(0, .62, 1.12, 1.12, 214, 326).concat(arc(0, -.62, 1.12, 1.12, 34, 146)), arc(0, 0, .2, .2, 0, 360)],
     heart: [(function () { var p = [], i, t; for (i = 0; i <= 40; i++) { t = i / 40 * 6.2832; p.push([Math.pow(Math.sin(t), 3) * .95, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17]); } return p; })()],
     smile: [[[-.4, -.55], [-.4, -.28]], [[.4, -.55], [.4, -.28]], arc(0, -.02, .78, .74, 165, 15)],
-    what: [arc(0, -.42, .5, .46, 185, 400).concat([[.02, .12], [0, .34]]), [[0, .86], [.02, .86]]]
+    what: [arc(0, -.42, .5, .46, 185, 400).concat([[.02, .12], [0, .34]]), [[0, .86], [.02, .86]]],
+    hi: [[[-.85, -.72], [-.85, .72]], [[-.7, 0], [-.16, 0]], [[0, -.72], [0, .72]], [[.72, -.72], [.72, .72]]],
+    down: [[[0, -.85], [0, .8]], [[-.6, .2], [0, .84], [.6, .2]]],
+    three: [arc(-.04, -.42, .5, .43, -155, 84).concat(arc(-.04, .43, .56, .45, -84, 155))],
+    two: [arc(-.02, -.38, .53, .47, -165, 38).concat([[-.55, .86], [.58, .86]])],
+    one: [[[-.36, -.5], [.08, -.86], [.08, .86]]]
   };
   var ABOUT = { 'Website prices': 'rupee', GST: 'percent', 'Online payments': 'tick', 'Payment terms': 'half', Timeline: 'clock', 'Domain and maintenance': 'loop', 'Moving up a plan': 'up', 'Being found on Google': 'lens', 'AI assistant': 'chat',
     'Essential plan': 'house', 'Growth plan': 'chart', 'Premium plan': 'gem', 'Past work': 'eye', 'Talking to Sameer': 'heart', hello: 'smile', lost: 'what' }, dots = {};
@@ -57,6 +62,8 @@
     if (name === 'rupee' || name === 'percent') x *= Math.cos(6.2832 * Math.pow(1 - T.clamp(t / 1.3), 2) * 1.5);                         // a coin that spins and settles
     else if (name === 'half') x += (x < 0 ? -1 : 1) * .16 * Math.abs(Math.sin(t * 3.2));
     else if (name === 'loop') { a = t * 2.6; r = x; x = x * Math.cos(a) - y * Math.sin(a); y = r * Math.sin(a) + y * Math.cos(a); r = 1; }
+    else if (name === 'down') y += .26 * Math.abs(Math.sin(t * 4.2));
+    else if (name === 'hi') y -= .16 * Math.pow(Math.max(0, Math.sin(t * 5 - x * 1.3)), 3);
     else if (name === 'up') y -= .26 * Math.abs(Math.sin(t * 4.2));
     else if (name === 'lens') { x += .2 * Math.cos(t * 3.4); y += .15 * Math.sin(t * 3.4); }
     else if (name === 'chart') y = .7 + (y - .7) * T.smooth(t / .8);
@@ -163,6 +170,7 @@
   if (P) P.draw = function (name, i, many, t) { return act(name, Math.floor(i * N / many), t); };
   window.Swarm = {
     ready: function () { return root.classList.contains('swarming'); },
+    playing: function () { return state.name === 'play' && placed; },
     read: function (el) { told = el; used = T.t; before = state; state = { name: 'read', t: T.t }; },
     think: function (el) { told = el; go('think'); },
     /* sets the words so that each appears as the swarm runs past it; gives back how long that takes, in ms */

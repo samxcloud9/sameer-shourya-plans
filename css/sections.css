@@ -37,6 +37,11 @@ html:not(.js) .reel,html:not(.js) .dock{display:none}
 .msg.wait{display:flex;gap:6px;padding:22px 24px}
 .msg.wait i{width:8px;height:8px;border-radius:50%;background:var(--ink);animation:dot .9s var(--ease) infinite alternate}
 .msg.wait i:nth-child(2){animation-delay:.15s}.msg.wait i:nth-child(3){animation-delay:.3s}
+/* with the swarm: it is the dots, and it brings the words */
+.swarming .msg.wait{width:150px;height:76px;padding:0;background:none;box-shadow:none}.swarming .msg.wait i{visibility:hidden}
+.msg.say{position:relative}
+.say span{display:inline-block;animation:say .5s var(--snap) both;animation-delay:calc(var(--lead) + var(--n)*var(--pace))}
+@keyframes say{from{opacity:0;transform:translateY(.55em)}}
 @keyframes msg{from{opacity:0;transform:scale(.7,.5)}}
 @keyframes dot{from{opacity:.2}to{opacity:1}}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px}
@@ -103,6 +108,7 @@ html:not(.js) .reel,html:not(.js) .dock{display:none}
   .ask{padding:72px 0}.ask .intro{font-size:17px}
   .log{height:min(440px,58svh)}
   .msg{font-size:16px;padding:13px 18px;border-radius:24px}.msg.wait{padding:18px}
+  .swarming .msg.you+.msg.bot{margin-top:30px}.swarming .msg.wait{height:64px}
   .chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(var(--pad)*-1);padding:2px var(--pad);scrollbar-width:none}
   .chip{flex:none}
   .askform input{padding:0 14px;font-size:16px}.askform button{height:46px;padding:0 20px}
@@ -117,9 +123,11 @@ html:not(.js) .reel,html:not(.js) .dock{display:none}
   .dock{display:none}
 }
 
-/* ---------- pointer: a lime dot, and a ring over anything you can press ---------- */
-.cur{mix-blend-mode:normal;box-shadow:0 0 0 1.5px var(--night);transition:width .5s var(--ease),height .5s var(--ease),margin .5s var(--ease),background .3s,opacity .3s}
-.cur.big{background:transparent;box-shadow:inset 0 0 0 2px var(--lead),0 0 0 1.5px var(--night)}
+/* ---------- the pointer: once the metal has eaten the arrow, it is the arrow ---------- */
+.sheet{left:0;top:0;z-index:90;pointer-events:none;visibility:hidden;will-change:transform}
+.fluid,.fluid *{cursor:none!important}
+.bait{position:fixed;left:0;top:0;z-index:89;width:14px;height:21px;margin:-1px 0 0 -1px;pointer-events:none;visibility:hidden;transform-origin:6px 10px;filter:drop-shadow(1px 2px 1px rgba(0,0,0,.35))}
+.bait svg{display:block}
 
 /* ---------- liquid glass and the page's changing colour ---------- */
 @property --volt{syntax:'<color>';inherits:true;initial-value:#ff9a6c}
@@ -128,7 +136,6 @@ html{transition:--volt .7s linear}
 .liquid .oval{background:transparent}
 .liquid .shot{visibility:hidden!important}
 .brand b,.live i{color:var(--volt)}.live i{background:var(--volt)}
-.cur{background:var(--volt)}.cur.big{box-shadow:inset 0 0 0 2px var(--volt),0 0 0 1.5px var(--night)}
 .field{background:var(--band,var(--lead));transition:background .9s var(--ease)}
 .field .acts{display:flex;gap:10px;flex-wrap:wrap}
 .pit{overflow:visible;z-index:2}
@@ -167,7 +174,7 @@ html:not(.js) .sound{display:none}
 /* ---------- mercury: metal that answers ---------- */
 .mercury{position:absolute;pointer-events:none}
 .ask .head{position:relative}
-.orb{right:5vw;top:46%;width:min(36vw,520px);aspect-ratio:1;transform:translateY(-50%);pointer-events:auto;cursor:pointer}
+.nest{position:absolute;right:5vw;top:46%;width:min(36vw,520px);aspect-ratio:1;transform:translateY(-50%);border-radius:50%;cursor:pointer}
 .choice{inset:-14px;width:calc(100% + 28px);height:calc(100% + 28px);z-index:2}
 .edge{inset:0;width:100%;height:100%;z-index:1}
 .field{position:relative}
@@ -175,6 +182,6 @@ html:not(.js) .sound{display:none}
 .sw{border-radius:999px}.sw[aria-checked="true"]{background:var(--lead)}
 .bead{inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px)}
 .mark b{position:relative;display:inline-block}.mercurial .mark b{color:transparent}
-.stop{left:50%;bottom:.05em;width:.44em;height:.44em;margin-left:-.22em}
-@media (max-width:1000px){.orb{width:240px;top:-24px;right:0;transform:none}}
-@media (max-width:760px){.orb{width:148px;top:-22px;right:44px}}
+.stop{left:50%;bottom:-.05em;width:.6em;height:.6em;margin-left:-.3em}
+@media (max-width:1000px){.nest{width:240px;top:-24px;right:0;transform:none}}
+@media (max-width:760px){.nest{width:148px;top:-22px;right:44px}}

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sameer Shourya · Websites and AI automation</title>
 <meta name="description" content="Websites and AI automation, built to bring you customers. Clear one-time prices from Sameer Shourya.">
 <meta name="theme-color" content="#17229a">
@@ -82,11 +82,6 @@ html:not(.js) .hero-in{clip-path:none}
 .loader .num{font-family:var(--impact);font-weight:800;font-stretch:75%;font-variation-settings:"wdth" 75;font-size:clamp(120px,22vw,320px);line-height:.8;font-variant-numeric:tabular-nums}
 .loader .lb{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
 html:not(.js) .loader{display:none}
-/* cursor */
-.cur{position:fixed;left:0;top:0;z-index:90;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--lead);pointer-events:none;mix-blend-mode:difference;transition:width .5s var(--ease),height .5s var(--ease),margin .5s var(--ease),opacity .3s;opacity:0}
-.cur.on{opacity:1}
-.cur.big{width:56px;height:56px;margin:-28px 0 0 -28px}
-@media (pointer:coarse){.cur{display:none}}
 /* the dot sits in the slider, so it is always on the chosen plan; every tab has an empty socket for it */
 .hole{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:10px;vertical-align:.06em;background:var(--hair)}
 .seg .dot{position:absolute;left:0;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--volt)}
@@ -282,13 +277,14 @@ td.no{color:var(--subtle)}
 }
 </style>
 <link rel="stylesheet" href="css/sections.css">
+<link rel="stylesheet" href="css/depth.css">
+<link rel="stylesheet" href="css/phone.css">
 <link rel="preload" as="image" href="img/eksaath.webp" media="(min-width:761px) and (min-aspect-ratio:4/5)">
 <link rel="preload" as="image" href="img/eksaath-phone.webp" media="(max-width:760px),(max-aspect-ratio:4/5)">
 </head>
 <body>
 
 <div class="loader" id="loader" aria-hidden="true"><span class="lb">Sameer Shourya · Web &amp; AI</span><span class="num" id="lnum">00</span></div>
-<div class="cur" id="cur" aria-hidden="true"></div>
 <div class="grain" aria-hidden="true"></div>
 <header class="nav" id="nav">
   <div class="wrap">
@@ -324,12 +320,12 @@ td.no{color:var(--subtle)}
       </div>
     </div>
     <div class="reel" id="reel" aria-hidden="true">
-      <div class="shot" data-url="https://eksaath-mauve.vercel.app/" data-colour="#f0a93a"><picture><source media="(max-width:760px),(max-aspect-ratio:4/5)" srcset="img/eksaath-phone.webp"><img src="img/eksaath.webp" alt="" width="1600" height="1000"></picture></div>
-      <div class="shot" data-url="https://melthouse.vercel.app/" data-colour="#ffc531"><picture><source media="(max-width:760px),(max-aspect-ratio:4/5)" srcset="img/melthouse-phone.webp"><img src="img/melthouse.webp" alt="" width="1600" height="1000"></picture></div>
-      <div class="shot" data-url="https://mira-skin-concept.vercel.app/" data-colour="#9fd3e6"><picture><source media="(max-width:760px),(max-aspect-ratio:4/5)" srcset="img/mira-phone.webp"><img src="img/mira.webp" alt="" width="1600" height="1000"></picture></div>
-      <div class="shot" data-url="https://commons-festival-night.vercel.app/" data-colour="#ff8fab"><picture><source media="(max-width:760px),(max-aspect-ratio:4/5)" srcset="img/commons-phone.webp"><img src="img/commons.webp" alt="" width="1600" height="1000"></picture></div>
-      <div class="shot" data-url="https://nospl-site.vercel.app/" data-colour="#d9b975"><picture><source media="(max-width:760px),(max-aspect-ratio:4/5)" srcset="img/nospl-phone.webp"><img src="img/nospl.webp" alt="" width="1600" height="1000"></picture></div>
-      <div class="shot" data-url="https://sovran-descent.vercel.app/" data-colour="#ff9b54"><picture><source media="(max-width:760px),(max-aspect-ratio:4/5)" srcset="img/sovran-phone.webp"><img src="img/sovran.webp" alt="" width="1600" height="1000"></picture></div>
+      <div class="shot" data-url="https://eksaath-mauve.vercel.app/" data-top="#1d4a44" data-colour="#f0a93a"><picture><source media="(max-width:760px),(max-aspect-ratio:4/5)" srcset="img/eksaath-phone.webp"><img src="img/eksaath.webp" alt="" width="1600" height="1000"></picture></div>
+      <div class="shot" data-url="https://melthouse.vercel.app/" data-top="#fdf0d5" data-colour="#ffc531"><picture><source media="(max-width:760px),(max-aspect-ratio:4/5)" srcset="img/melthouse-phone.webp"><img src="img/melthouse.webp" alt="" width="1600" height="1000"></picture></div>
+      <div class="shot" data-url="https://mira-skin-concept.vercel.app/" data-top="#101a21" data-colour="#9fd3e6"><picture><source media="(max-width:760px),(max-aspect-ratio:4/5)" srcset="img/mira-phone.webp"><img src="img/mira.webp" alt="" width="1600" height="1000"></picture></div>
+      <div class="shot" data-url="https://commons-festival-night.vercel.app/" data-top="#1e1936" data-colour="#ff8fab"><picture><source media="(max-width:760px),(max-aspect-ratio:4/5)" srcset="img/commons-phone.webp"><img src="img/commons.webp" alt="" width="1600" height="1000"></picture></div>
+      <div class="shot" data-url="https://nospl-site.vercel.app/" data-top="#0a1712" data-colour="#d9b975"><picture><source media="(max-width:760px),(max-aspect-ratio:4/5)" srcset="img/nospl-phone.webp"><img src="img/nospl.webp" alt="" width="1600" height="1000"></picture></div>
+      <div class="shot" data-url="https://sovran-descent.vercel.app/" data-top="#010101" data-colour="#ff9b54"><picture><source media="(max-width:760px),(max-aspect-ratio:4/5)" srcset="img/sovran-phone.webp"><img src="img/sovran.webp" alt="" width="1600" height="1000"></picture></div>
     </div>
     <a class="dock" id="dock" href="https://eksaath-mauve.vercel.app/" target="_blank" rel="noopener noreferrer"><span class="names"><i><span>Eksaath</span><span>Melthouse</span><span>Mira Skin Concept</span><span>Commons Festival Night</span><span>NOSPL</span><span>Sovran: The Descent</span></i></span><span class="go"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></span></a>
   </div>
@@ -351,7 +347,7 @@ td.no{color:var(--subtle)}
         <div class="chips" id="chips" aria-label="Suggested questions" role="group">
           <button class="chip" type="button">How much is a website?</button><button class="chip" type="button">How long does it take?</button><button class="chip" type="button">Can I take online payments?</button><button class="chip" type="button">Website kitne ki hai?</button><button class="chip" type="button">What does the AI assistant do?</button>
         </div>
-        <form class="askform" id="askform"><label class="sr" for="askin">Your question</label><input id="askin" autocomplete="off" maxlength="200" placeholder="Type a question"><button type="submit">Ask</button></form>
+        <form class="askform" id="askform"><label class="sr" for="askin">Your question</label><input id="askin" autocomplete="off" enterkeyhint="send" maxlength="200" placeholder="Type a question"><button type="submit">Ask</button></form>
       </div>
       <aside class="slip" aria-labelledby="slipH">
         <h3 class="impact" id="slipH">Your side of it</h3>
@@ -430,7 +426,7 @@ td.no{color:var(--subtle)}
   <canvas id="grown" aria-hidden="true"></canvas>
   <h2 class="impact" id="magicH">Now put your name on it.</h2>
   <span class="seat" aria-hidden="true"></span>
-  <form id="bizForm"><label class="sr" for="biz">Your business name</label><input id="biz" maxlength="28" autocomplete="organization" placeholder="Type your business name"><a class="btn" id="bizGo" href="mailto:sameershourya22@gmail.com?subject=Let%E2%80%99s%20build%20my%20site"><span class="roll"><span id="bizT" data-t="Build my site">Build my site</span></span><span class="tile"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></span></a></form>
+  <form id="bizForm"><label class="sr" for="biz">Your business name</label><input id="biz" enterkeyhint="go" autocapitalize="words" maxlength="28" autocomplete="organization" placeholder="Type your business name"><a class="btn" id="bizGo" href="mailto:sameershourya22@gmail.com?subject=Let%E2%80%99s%20build%20my%20site"><span class="roll"><span id="bizT" data-t="Build my site">Build my site</span></span><span class="tile"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></span></a></form>
 </section>
 
 <section class="field" data-sec aria-labelledby="fieldH">
@@ -679,16 +675,13 @@ td.no{color:var(--subtle)}
     lenis = new Lenis({ duration: 1.25, easing: function (t) { return 1 - Math.pow(1 - t, 4); }, smoothWheel: true });
     (function loop(t) { lenis.raf(t); requestAnimationFrame(loop); })(0);
     document.querySelectorAll('a[href^="#"]').forEach(function (a) {
-      a.addEventListener('click', function (e) { var id = a.getAttribute('href'); if (id.length > 1 && document.querySelector(id)) { e.preventDefault(); lenis.scrollTo(id, { offset: id === '#top' ? 0 : -20 }); } });
+      a.addEventListener('click', function (e) { var id = a.getAttribute('href'); if (id.length > 1 && document.querySelector(id)) { e.preventDefault(); lenis.scrollTo(id, { offset: id === '#top' ? 0 : -20 - Math.max(0, $('nav').offsetHeight - 76) }); } });
     });
   }
-  var nav = $('nav'), heroH = $('heroH'), hero = document.querySelector('.hero'), words = document.querySelectorAll('#stmt .w');
-  var field = $('fieldTrack'), fieldSec = document.querySelector('.field'), lastY = 0;
+  var heroH = $('heroH'), hero = document.querySelector('.hero'), words = document.querySelectorAll('#stmt .w');
+  var field = $('fieldTrack'), fieldSec = document.querySelector('.field');
   function onScroll() {
     var y = window.scrollY, vh = window.innerHeight;
-    nav.classList.toggle('solid', y > 40);
-    nav.classList.toggle('hide', (y > lastY && y > vh * .9) || document.documentElement.classList.contains('in-reel'));
-    lastY = y;
     if (reduce) return;
     var hp = Math.min(1, y / vh);
     heroH.style.transform = 'translateY(' + (-hp * 60) + 'px) scale(' + (1 - hp * .12) + ')';
@@ -702,7 +695,7 @@ td.no{color:var(--subtle)}
   if (reduce) { for (var i = 0; i < words.length; i++) words[i].classList.add('on'); }
   onScroll();
 
-  /* clock, copy, mobile CTA, cursor */
+  /* clock, copy */
   function tick() { try { $('clock').textContent = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST'; } catch (e) {} }
   tick(); setInterval(tick, 30000);
   $('copy').addEventListener('click', function () {
@@ -710,17 +703,6 @@ td.no{color:var(--subtle)}
     if (navigator.clipboard) navigator.clipboard.writeText('sameershourya22@gmail.com').then(done, function () { location.href = 'mailto:sameershourya22@gmail.com'; });
     else location.href = 'mailto:sameershourya22@gmail.com';
   });
-  var mcta = $('mcta'), plansSec = $('plans');
-  window.addEventListener('scroll', function () {
-    var half = window.innerHeight / 2, over = function (el) { var r = el.getBoundingClientRect(); return r.top < half * 2 && r.bottom > 0; };
-    mcta.classList.toggle('show', $('stmt').getBoundingClientRect().top < half && !over(plansSec) && !over($('ask')) && !over($('magic')) && !over(document.querySelector('.foot')));
-  }, { passive: true });
-  if (!reduce && matchMedia('(pointer:fine)').matches) {
-    var cur = $('cur'), cx = 0, cy = 0, tx = 0, ty = 0;
-    window.addEventListener('pointermove', function (e) { tx = e.clientX; ty = e.clientY; cur.classList.add('on'); var t = e.target.closest && e.target.closest('a,button'); cur.classList.toggle('big', !!t); }, { passive: true });
-    document.addEventListener('pointerleave', function () { cur.classList.remove('on'); });
-    (function f() { cx += (tx - cx) * .22; cy += (ty - cy) * .22; cur.style.transform = 'translate(' + cx + 'px,' + cy + 'px)'; requestAnimationFrame(f); })();
-  }
   io.observe(document.querySelector('.mark'));
   function fitMark() {
     var m = document.querySelector('.mark'), sp = m.firstChild, w = m.clientWidth;
@@ -754,10 +736,14 @@ td.no{color:var(--subtle)}
 })();
 </script>
 <script src="js/tick.js"></script>
+<script src="js/skin.js"></script>
+<script src="js/alive.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/liquid.js"></script>
 <script src="js/reel.js"></script>
 <script src="js/letters.js"></script>
+<script src="js/bars.js"></script>
+<script src="js/swarm.js"></script>
 <script src="js/assistant.js"></script>
 <script src="js/metal.js"></script>
 <script src="js/mercury.js"></script>

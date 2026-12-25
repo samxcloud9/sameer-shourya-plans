@@ -31,6 +31,12 @@ window.Liquid = function (canvas, pictures) {
       }
       float live = 1. - pow(openB, 6.);
       float inBead = dropR > 1. ? clamp(.5 + .5 * (lens(p) - bead(p)) / 70., 0., 1.) : 0.;
+      /* the pill and the drop stand off the page, the bigger the higher: one shadow close by, one further away and softer */
+      if (d > -2. && d < 90. && openB < .98) {
+        float high = mix(clamp(boxB.w * .5, 6., 30.), clamp(dropR * .4, 6., 34.), inBead); vec2 fall = vec2(.55, .83) * high;
+        float shade = (.46 * (1. - smoothstep(-.8, 1., shape(p - fall) / high)) + .44 * (1. - smoothstep(-.5, 1., shape(p - fall * .32) / (high * .32)))) * (1. - openB);
+        under = under * (1. - shade) + vec4(.012, .02, .17, 1.) * shade;
+      }
       float w = mix(clamp(min(boxB.z, boxB.w) * .42, 7., 120.), dropR * .5, inBead);
       float edge = exp(min(d, 0.) / w) * live, bend = edge * edge * mix(w * .95, dropR * .8, inBead);
       vec2 seen = mix((p - boxB.xy) / zoomB + size * .5, (p - drop) * .8 + drop, inBead);
@@ -75,7 +81,7 @@ window.Liquid = function (canvas, pictures) {
     return t;
   });
   return function (f) {
-    var dpr = Math.min(window.devicePixelRatio || 1, f.W < 800 ? 2 : 1.5), w = Math.round(f.W * dpr), h = Math.round(f.H * dpr);
+    var dpr = Math.min(window.devicePixelRatio || 1, f.W < 800 ? 2 : 1.5) * Tick.quality, w = Math.round(f.W * dpr), h = Math.round(f.H * dpr);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     gl.viewport(0, 0, w, h);
     var b = looks[f.b];
@@ -94,7 +100,7 @@ window.Liquid = function (canvas, pictures) {
     }
     gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST);
     if (f.a >= 0 || f.open > .3) return patch(0, 0, f.W, f.H);
-    var m = 40, p = [f.x - m, f.y - m, f.x + f.w + m, f.y + f.h + m], g = f.dr * 1.1 + m, q = [f.dx - g, f.dy - g, f.dx + g, f.dy + g];
+    var m = 40, p = [f.x - m, f.y - m, f.x + f.w + m + 14, f.y + f.h + m + 24], g = f.dr * 1.1 + m, q = [f.dx - g, f.dy - g, f.dx + g + 14, f.dy + g + 24];
     if (f.dr <= 1) patch.apply(null, p);
     else if (p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3]) patch(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[2], q[2]), Math.max(p[3], q[3]));
     else { patch.apply(null, p); patch.apply(null, q); }

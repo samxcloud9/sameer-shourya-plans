@@ -155,12 +155,13 @@
   function release() { beam.power = 0; if (window.Beam === beam) window.Beam = null; }
 
   /* ---------- the magnet: metal rises to the pointer, and a drop goes with it ---------- */
-  var mag = { x: 0, y: 0, r: 0, pull: 0 }, L = 0, R = 0;
+  var mag = window.Grown = { x: 0, y: 0, r: 0, pull: 0 }, L = 0, R = 0;
   function magnet() {
+    var grip = window.Alive && Alive.me.on ? 22 : 6;           // the living pointer hands over to this drop, so it has to keep up
     var x = T.px - V.x, y = T.py + T.y - V.y, top = zone.y - zone.h * .5 - size * .1, low = zone.y + zone.h * .5 + size * .1;
     var near = act === 'rest' && T.pointer && y > top && y < low && x > L - size * .7 && x < R + size * .7;
     if (mag.r < .5 && near) { mag.x = T.clamp(x, L, R); mag.y = zone.y; }
-    mag.x = T.damp(mag.x, near ? x : T.clamp(mag.x, L, R), near ? 6 : 2.5); mag.y = T.damp(mag.y, near ? y : zone.y, near ? 6 : 2.5);
+    mag.x = T.damp(mag.x, near ? x : T.clamp(mag.x, L, R), near ? grip : 2.5); mag.y = T.damp(mag.y, near ? y : zone.y, near ? grip : 2.5);
     mag.pull = T.damp(mag.pull, near ? 1 : 0, near ? 4 : 2); mag.r = T.damp(mag.r, near ? size * .105 : 0, near ? 5 : 2.2); if (!near && mag.pull < .01) mag.pull = mag.r = 0;
   }
 
@@ -231,7 +232,9 @@
     'vec2 z=p/uEm,sw=vec2(sin(z.y*5.1+uT*.7+sin(z.x*2.3-uT*.31)*1.4),cos(z.x*4.3-uT*.53+sin(z.y*3.7+uT*.23)*1.7));vec4 f=texture(uA,(p+d*near*.26+sw*uEm*.006)/uSize);float F=f.r+near*.25*f.a,b=0.;vec2 t=f.gb;' +
     'if(R>1.){b=1./(1.+exp((r-R)/(R*.17)));t=(t*F+vec2(d.x,-d.y)/R*b)/max(1.,F+b);F+=b;}' +
     'float w=max(fwidth(F),.002),a=clamp((F-.5)/w+.5,0.,1.);' +
-    'if(a<=0.){o=vec4(0.,0.,0.,smoothstep(.02,.5,f.a+b)*.7);return;}' +                     // the shade it throws on the wall
+    /* what it throws on the wall behind: one shadow close by, one further down and to the right */
+    'float sh=0.;if(a<1.){vec2 L=vec2(.55,.83)*uEm;float s=texture(uA,(p-L*.17)/uSize).a,c=texture(uA,(p-L*.05)/uSize).a,k=R>1.?1./(1.+exp((length(d-L*.2)-R)/(R*.2))):0.;' +
+    'sh=1.-(1.-smoothstep(.04,.6,s+k)*.74)*(1.-smoothstep(.1,.5,c+b)*.5);}if(a<=0.){o=vec4(0.,0.,0.,sh);return;}' +
     'float e=1.-smoothstep(.5,.94,F),l=length(t);vec2 u=l>1e-4?t/l:vec2(0,1);l=min(l,1.);l=mix(l,1.,e*e);' +
     'vec2 n=u*l+sw*.1*(1.-l*l);' +
     'float q=(p.x-uLamp.x)/uLamp.z,hot=uLamp.w*exp(-q*q),v=n.y+.22*n.x*n.x;vec3 vv=v+vec3(-.02,0.,.02);' +
@@ -246,7 +249,7 @@
     'col+=big*strip(ln,.7-.05*un,.74+.08*un,.03)*un*.5*mix(film(x*.5+.62),white,.3);' +
     'col+=side*strip(-n.y,.44,.76,.09)*(1.-smoothstep(.3,.85,abs(n.x)))*.34*mix(c,vec3(.6,.5,1.),.5);' +
     'col+=smoothstep(mix(.76,.86,big),mix(.92,.97,big),l)*mix(c,vec3(1.),.24)*(.74+.4*n.y+.25*abs(n.x)+.5*hot);col+=side*(1.-uBig)*.3*smoothstep(-.55,.75,n.y)*white;' +
-    'col=1.-exp(-col*1.9);o=vec4(col*a,mix(smoothstep(.02,.5,f.a+b)*.7,1.,a));}';
+    'col=1.-exp(-col*1.9);o=vec4(col*a,mix(sh,1.,a));}';
 
   function program(vs, fs) {
     var p = gl.createProgram();
@@ -347,7 +350,8 @@
   function measure() {
     var s = T.box(sec), c = T.box(seat), f = T.box(form), y = c.y + c.h / 2, h = Math.max(120, f.y - y), gap = T.clamp(s.h * .045, 18, 50), top = c.h / 2 + gap, low = h - gap * .6;
     V.x = s.x; V.y = y; zone.x = s.w / 2; zone.w = s.w * .88; zone.h = Math.max(60, low - top); zone.y = (top + low) / 2; hang.x = c.x + c.w / 2 - s.x;
-    if (V.w !== s.w || Math.abs(V.h - h) > .5) {
+    if (V.w !== s.w || Math.abs(V.h - h) > .5 || V.q !== T.quality) {
+      V.q = T.quality;
       V.w = s.w; V.h = h; canvas.style.top = (y - s.y).toFixed(2) + 'px'; canvas.style.height = h.toFixed(2) + 'px'; if (ready) resize();
     }
     hang.y = c.h / 2 + Math.min(zone.h * .27, 80) * 1.25;
@@ -356,7 +360,7 @@
   }
   function place() { line.forEach(function (l) { l.x = l.tx; l.y = l.ty; l.em = l.tem; }); }
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, T.touch ? 2 : 1.5); canvas.width = Math.max(1, Math.round(V.w * dpr)); canvas.height = Math.max(1, Math.round(V.h * dpr)); stale = true;
+    dpr = Math.min(window.devicePixelRatio || 1, T.touch ? 2 : 1.5) * T.quality; canvas.width = Math.max(1, Math.round(V.w * dpr)); canvas.height = Math.max(1, Math.round(V.h * dpr)); stale = true;
     if (flat) return;
     fine = T.clamp(1100 / V.w, .7, dpr * (T.touch ? 1 : .8)); slopeA = target(slopeA, Math.round(V.w * fine), Math.round(V.h * fine)); slopeB = target(slopeB, Math.round(V.w * fine), Math.round(V.h * fine));
   }

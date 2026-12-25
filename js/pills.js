@@ -30,13 +30,14 @@
       M.Composite.add(world, walls);
     }
     room();
-    var bodies = pills.map(function (el, i) {
+    var shades = [], bodies = pills.map(function (el, i) {
       var w = el.offsetWidth, h = el.offsetHeight;
       var b = M.Bodies.rectangle(w / 2 + (W - w) * ((i * .381966) % 1), -h - i * h * 1.1, w, h, { chamfer: { radius: h / 2 - 1 }, restitution: .35, friction: .3, density: .002, angle: ((i * 37) % 50 - 25) / 60 });
-      el.style.visibility = 'visible';
+      el.style.visibility = 'visible'; var s = document.createElement('i'); s.style.width = w + 'px'; s.style.height = h + 'px'; s.style.visibility = 'visible'; pit.prepend(s); shades.push({ el: s, up: 11 });
       return b;
     });
     M.Composite.add(world, bodies);
+    var sizes = pills.map(function (el) { return [el.offsetWidth, el.offsetHeight]; });
     function wake() { bodies.forEach(function (b) { M.Sleeping.set(b, false); }); }
     window.addEventListener('resize', function () {
       room(); bodies.forEach(function (b) { M.Body.setPosition(b, { x: Math.min(b.position.x, W - 60), y: Math.min(b.position.y, H - 40) }); }); wake();
@@ -88,7 +89,10 @@
       M.Engine.update(engine, dt / 2); M.Engine.update(engine, dt / 2);
       bodies.forEach(function (b, i) {
         var el = pills[i];
-        el.style.transform = 'translate(' + (b.position.x - el.offsetWidth / 2) + 'px,' + (b.position.y - el.offsetHeight / 2) + 'px) rotate(' + b.angle + 'rad)';
+        var x = b.position.x - sizes[i][0] / 2, y = b.position.y - sizes[i][1] / 2, turn = 'px) rotate(' + b.angle + 'rad)', s = shades[i];
+        el.style.transform = 'translate(' + x + 'px,' + y + turn;
+        s.up += ((held && held.bodyB === b ? 34 : 11) - s.up) * .16;           // one you pick up comes nearer, so its shadow falls further away
+        s.el.style.transform = 'translate(' + (x + s.up * .66) + 'px,' + (y + s.up) + turn;
       });
       requestAnimationFrame(frame);
     }

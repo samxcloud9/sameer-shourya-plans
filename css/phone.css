@@ -1,0 +1,118 @@
+/* ---------- phones ----------
+   Edge to edge on every screen: the notch, the home bar and the round corners only push the content in, never the colours. */
+:root{--pad:max(32px,env(safe-area-inset-left),env(safe-area-inset-right));--home:env(safe-area-max-inset-bottom,env(safe-area-inset-bottom,0px))}
+html{-webkit-tap-highlight-color:transparent}
+a,button,input,.pit span{touch-action:manipulation}            /* quick taps are taps, never a zoom */
+.pit,.btn,.sound,.chip,.seg{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sound{right:max(14px,env(safe-area-inset-right))}
+.sw::before{content:"";position:absolute;inset:-6px}
+.foot a,.foot .tool{display:inline-flex;align-items:center;min-height:44px}
+.foot{align-items:center;padding:34px 0 22px}
+
+@media (max-width:760px),(max-height:500px) and (pointer:coarse){
+  /* the bar: one line in the colour of whatever is behind it. It leaves as you read on and comes back when you turn round (bars.js) */
+  .nav{--bar:var(--night);--surface:var(--bar);--ink:var(--day);--ctl:rgba(var(--day-rgb),.34);padding-top:env(safe-area-inset-top);transition:transform .5s var(--ease),background-color .35s,box-shadow .35s}
+  .nav[data-on=light]{--ink:var(--night);--ctl:rgba(var(--night-rgb),.3);--dark:#141c70;--side:#050840;text-shadow:none}
+  .nav .wrap{height:56px;gap:10px}
+  .nav::before{display:none}
+  .nav.solid{background-color:var(--bar);box-shadow:0 8px 22px color-mix(in srgb,var(--dark) 26%,transparent)}
+  .brand{font-size:21px;color:var(--ink);transition:color .35s}
+  .navlinks{gap:8px}.nav .navlink{display:none}
+  .nav .btn,.nav .btn:hover,.nav .sound,.nav .sound.met,.nav .sound[aria-pressed=false].met{
+    --body:color-mix(in srgb,var(--bar) 90%,#fff);--h:40px;height:40px;border-radius:999px;background-color:transparent;background-color:var(--body);background-image:none;color:var(--ink);font-size:14px;font-weight:600;text-shadow:none;
+    box-shadow:inset 0 0 0 1px var(--ctl),inset 1px 1.5px 0 rgba(255,255,255,.2),1px 1.5px 0 var(--wall),3px 5px 8px color-mix(in srgb,var(--dark) 34%,transparent)}
+  .nav .btn{padding:0 15px;animation:soft .4s both}.nav .btn .tile{display:none}
+  .nav .sound{position:relative;right:auto;top:auto;margin:0;padding:0 15px;gap:9px;white-space:nowrap;animation:soft .4s both}
+  .nav .btn::before,.nav .sound::before{content:"";position:absolute;inset:-4px;border-radius:inherit}.brand{padding:10px 0}      /* what the thumb can hit is bigger than what the eye sees */
+  .nav .sound .b{height:16px}.nav .sound i{height:16px}
+  .nav .sound.tight{width:40px;padding:0}
+  .nav .sound[aria-pressed=true],.nav .sound[aria-pressed=true].met{--body:var(--lead);color:var(--night);width:40px;padding:0}
+  .nav:not(.solid) .btn{display:none}                          /* the first screen has its own buttons */
+  .nav:not(.solid) .sound.met{width:40px;padding:0}
+  @keyframes soft{from{opacity:0}}
+  /* the button at the foot: small, only when you scroll back up, and clear of the home bar */
+  .mcta{left:0;right:0;bottom:calc(14px + var(--home));display:flex;justify-content:center;pointer-events:none;visibility:hidden;transform:translateY(calc(100% + 40px + var(--home)));transition:transform .5s var(--ease),visibility 0s .5s}
+  .mcta.show{visibility:visible;transform:none;transition:transform .5s var(--ease)}
+  .mcta .btn{width:auto;--h:48px;height:48px;padding:0 6px 0 20px;border-radius:999px;pointer-events:auto}.mcta .tile{border-radius:50%}
+  .mcta .btn,.mcta .btn:hover{background-color:#3440a8;background-image:linear-gradient(172deg,rgba(255,255,255,.13),rgba(255,255,255,0) 60%);color:var(--day);font-size:15px;text-shadow:none;
+    box-shadow:inset 0 0 0 1px rgba(var(--day-rgb),.3),inset 1px 1.5px 0 rgba(255,255,255,.2),1px 1.5px 0 var(--wall),4px 8px 18px color-mix(in srgb,var(--pit) 62%,transparent)}
+  .mcta .tile{width:36px;height:36px;background:var(--lead);color:var(--night)}
+  .rail{display:none}
+  /* over the full-screen pictures: a small name in the corner, so the picture has the screen */
+  .dock{left:max(14px,env(safe-area-inset-left));right:auto;bottom:calc(14px + var(--home));height:48px;padding:0 6px 0 19px;gap:12px}
+  .dock .names,.dock .names span{height:28px;line-height:28px}.dock .names span{font-size:21px}.dock .go{width:36px;height:36px}
+}
+/* tablets keep the wide header, with the same quiet sound switch in it */
+@media (min-width:761px) and (min-height:501px) and (pointer:coarse){
+  .navlinks{gap:clamp(14px,2.2vw,28px)}.navlink{white-space:nowrap}.nav .sound{flex:none}
+  .nav .sound,.nav .sound.met,.nav .sound[aria-pressed=false].met{position:relative;right:auto;top:auto;margin:0;height:44px;padding:0 16px;white-space:nowrap;color:var(--day);text-shadow:none;background-image:none;background-color:rgba(var(--day-rgb),.12);
+    box-shadow:inset 0 0 0 1px rgba(var(--day-rgb),.34),inset 1px 1.5px 0 rgba(255,255,255,.2),3px 5px 8px color-mix(in srgb,var(--dark) 34%,transparent)}
+  .nav .sound.tight{width:44px;padding:0}
+  .nav .sound[aria-pressed=true],.nav .sound[aria-pressed=true].met{background-color:var(--lead);color:var(--night);width:44px;padding:0}
+}
+@media (max-width:760px){
+  :root{--pad:max(18px,env(safe-area-inset-left),env(safe-area-inset-right))}
+  .magic form{bottom:calc(28px + var(--home))}
+  .magic h2{top:calc(72px + env(safe-area-inset-top))}
+  .pit{height:max(380px,880px - 116vw)}                        /* the narrower the phone, the taller the pile: it must never bury the buttons above it */
+  .info{padding-bottom:0}
+  .foot{align-items:flex-start;gap:4px;padding:20px 0 14px;margin-top:36px}
+  .foot>span:nth-child(2){gap:4px 24px!important}
+  .mark{margin:10px 0 calc(24px + var(--home))}
+}
+/* The opening is as tall as the screen is once the browser's bars slide away, so no strip shows under the pictures. What you read and
+   press in it stays clear of those bars, and the button over the pictures follows them. */
+@media (prefers-reduced-motion:no-preference){@supports (height:100lvh){
+  @media (max-width:760px),(max-height:500px) and (pointer:coarse){
+    .js .hero{height:calc(100lvh * var(--reel,4.6))}
+    .js .hero-in{position:sticky;min-height:0;height:100lvh;padding-bottom:calc(24px + 100lvh - 100svh)}
+    .dock{bottom:calc(14px + var(--home) + 100lvh - 100dvh)}
+  }
+}}
+.loader{padding-bottom:max(32px,var(--home))}
+/* narrow ones: folded phones, the first small iPhones */
+@media (max-width:374px){
+  .brand{font-size:19px}
+  .nav .btn,.nav .sound{padding:0 12px;font-size:13px}
+  .hero-foot .btn{padding-left:13px;gap:7px;font-size:14px;--h:46px}.hero-foot .tile{width:33px;height:33px}
+  .hero-foot>div{gap:9px!important}
+  .askform input{padding:0 10px}.askform button{padding:0 16px}
+  .seg button{padding:0 5px;font-size:14px}.hole,.seg .dot{margin-left:6px}
+  .magic form .btn{max-width:60%;padding-left:16px}
+}
+/* a finger leaves no hover behind; a press still answers */
+@media (hover:none){
+  .btn:hover{background-color:var(--body)}
+  .btn:hover .roll>span,.navlink:hover .roll>span{transform:none}
+  .btn:hover .tile svg,.dock:hover svg,.idx a:hover .d svg{transform:none}
+  .field .send:hover .tile svg{transform:rotate(-45deg)}
+  .chip:hover{background-color:var(--body);color:var(--ink)}
+  .finder .chip:hover{background-color:var(--body);color:var(--ink)}
+  .finder .chip.main,.finder .chip.main:hover{color:var(--night)}
+  .idx a:hover::before{clip-path:ellipse(100% 0% at 50% 0)}
+  .idx a:active::before{clip-path:ellipse(100% 140% at 50% 0)}
+  .idx a:hover .t{color:var(--ink);transform:none;--side:#2232c8}.idx a:hover .n{color:var(--accent-text);--side:#6b1531}.idx a:hover .d{color:var(--muted)}
+  .idx a:active .t,.idx a:active .n,.idx a:active .d{color:var(--night);--side:#050840}
+  tbody tr:hover,tbody tr:hover td{background:transparent;color:inherit}
+  .compare tbody tr:hover td:nth-child(3){background:var(--tint)}
+  tbody tr:hover td.no{color:var(--subtle)}
+}
+/* a phone on its side: little height, so the opening has to fit in one look */
+@media (max-height:500px) and (min-width:480px){
+  .nav .wrap{height:54px}
+  .js .hero-in{padding-top:58px;padding-bottom:calc(14px + 100lvh - 100svh)}
+  .hero h1{font-size:min(17.5vh,11vw)!important;margin-top:8px!important}
+  .hero-foot{margin-top:12px;gap:12px 32px;flex-wrap:nowrap;align-items:center}.hero-foot p{font-size:14px;line-height:1.4;max-width:46ch}
+  .hero-foot .btn{--h:44px;white-space:nowrap}.hero-foot>div{flex-wrap:nowrap!important}
+  .hero .eyebrow{font-size:11px}
+  .statement p{font-size:min(7.6vw,11vh)}
+  .ask,.plans,.compare,.work,.info{padding:64px 0}
+  .head h2{font-size:min(20vh,12vw)}.head{margin-bottom:28px}
+  .log{height:max(200px,64vh)}
+  .magic{min-height:340px}.magic h2{top:62px;font-size:26px}.magic form{bottom:calc(14px + var(--home))}
+  .field{padding:64px 0}.field h2{font-size:min(38vh,17vw)}
+  .pit{height:max(236px,444px - 28vw);margin-top:36px}.pit span{font-size:21px;height:46px;line-height:46px;padding:0 19px}
+}
+@media (max-height:340px) and (min-width:480px){
+  .hero .eyebrow{display:none}.hero-foot p{font-size:13px}.hero-foot .tile{display:none}.hero-foot .btn{padding:0 16px}
+}

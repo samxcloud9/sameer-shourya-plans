@@ -28,8 +28,10 @@
   var LOST = 'I only know Sameer’s plans, prices and process, so I won’t guess. Send him this chat from the enquiry card and he can answer.';
 
   function add(cls, text) {
-    var p = document.createElement('p'); p.className = 'msg ' + cls;
-    if (cls === 'bot wait') { p.setAttribute('aria-hidden', 'true'); p.innerHTML = '<i></i><i></i><i></i>'; } else p.textContent = text;
+    var p = document.createElement('p'), swarm = window.Swarm && Swarm.ready(); p.className = 'msg ' + cls;
+    if (cls === 'bot wait') { p.setAttribute('aria-hidden', 'true'); p.innerHTML = '<i></i><i></i><i></i>'; }
+    else if (swarm && cls === 'bot') p.dataset.ms = Swarm.write(p, text);       // the swarm writes it (swarm.js)
+    else p.textContent = text;
     log.append(p); log.scrollTo({ top: log.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
     return p;
   }
@@ -41,12 +43,12 @@
   function clock() { return new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST'; }
 
   function ask(text) {
-    add('you', text);
-    queue = queue.then(function () { return wait(250); }).then(function () {
-      var dots = add('bot wait');
-      return wait(800).then(function () {
+    var said = add('you', text), swarm = window.Swarm && Swarm.ready();
+    queue = queue.then(function () { if (swarm) Swarm.read(said); return wait(swarm ? 620 : 250); }).then(function () {
+      var dots = add('bot wait'); if (swarm) Swarm.think(dots);
+      return wait(swarm ? 1150 : 800).then(function () {
         var t = text.toLowerCase(), hit = TOPICS.filter(function (x) { return x[0].test(t); })[0];
-        dots.remove(); add('bot', hit ? hit[2] : LOST);
+        dots.remove(); var answer = add('bot', hit ? hit[2] : LOST); if (swarm) Swarm.say(answer, hit ? hit[1] || 'hello' : 'lost');
         if (hit && hit[1] && asked.indexOf(hit[1]) < 0) asked.push(hit[1]);
         if (!hit) asked.push('“' + text.slice(0, 80) + '”');
         if (hit && hit[3]) wants = hit[3];
@@ -56,6 +58,7 @@
         set('sNext', hit ? 'Follow up with a quote' : 'Needs a reply from you');
         $('sSend').href = 'mailto:sameershourya22@gmail.com?subject=' + encodeURIComponent('Enquiry from your website') +
           '&body=' + encodeURIComponent('Hi Sameer,\n\nI asked about: ' + (asked.join(', ') || 'your plans') + (wants ? '\nInterested in: ' + wants : '') + '\n\nMy business: ');
+        return wait(swarm ? +answer.dataset.ms + 900 : 0);                       // let it finish before it hears the next one
       });
     });
   }

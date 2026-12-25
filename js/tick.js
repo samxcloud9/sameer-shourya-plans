@@ -4,6 +4,7 @@
   var subs = [], measures = [], last = 0, dirty = true, wide = 0, tall = 0;
   var T = window.Tick = {
     t: 0, dt: 1 / 60, y: window.scrollY, vy: 0, W: innerWidth, H: innerHeight, reduce: reduce, touch: touch,
+    quality: 1, tired: false,                                   // how finely the older effects are painted; tired: this computer can't keep a pointer moving at all
     px: -9999, py: -9999, pointer: false,                       // the mouse, in viewport pixels; pointer is false on touch or outside the page
     /* fn(dt, t) once a frame, low order first: 10 decide, 50 move the page, 90 draw */
     add: function (fn, order) { subs = subs.concat({ fn: fn, o: order === undefined ? 50 : order }).sort(function (a, b) { return a.o - b.o; }); },
@@ -31,7 +32,16 @@
   window.addEventListener('resize', size); size();
   new ResizeObserver(function () { dirty = true; }).observe(document.body);
   document.fonts.ready.then(function () { dirty = true; });
+  /* If frames keep coming late, the big glass, the drips and the lettering are painted a little coarser, twice at most, so that the
+     pointer and the swarm always run at full quality. Nothing is ever left out. */
+  var pace = 16, late = 0;
+  function watch(ms) {
+    if (window.__dt || ms > 220 || document.hidden || T.t < 5) return;
+    pace += (ms - pace) * .05; late = pace > 23 ? late + ms : 0;
+    if (late > 1600) { late = 0; if (T.quality > .55) { T.quality = T.quality > .8 ? .75 : .55; dirty = true; pace = 16; } else if (pace > 80) T.tired = true; }
+  }
   requestAnimationFrame(function frame(now) {
+    if (last) watch(now - last);
     T.dt = last ? Math.min(window.__dt || .034, Math.max(.001, (now - last) / 1000)) : 1 / 60; last = now; T.t += T.dt;
     if (dirty) { dirty = false; measures.forEach(function (fn) { fn(); }); }
     var y = window.scrollY; T.vy = (y - T.y) / T.dt; T.y = y;

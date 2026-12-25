@@ -15,10 +15,15 @@
   function hex(c) { return [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }); }
 
   var canvas = document.createElement('canvas'); canvas.className = 'glass';
-  var liquid = reduce ? null : window.Liquid(canvas, shots.map(function (s) { return s.querySelector('img'); }));
+  function pour() { return window.Liquid(canvas, shots.map(function (s) { return s.querySelector('img'); })); }
+  var liquid = reduce ? null : pour();
   if (liquid) {
     reel.append(canvas); root.classList.add('liquid');
-    canvas.addEventListener('webglcontextlost', function () { liquid = null; canvas.remove(); root.classList.remove('liquid'); draw(); });
+    canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); liquid = null; canvas.style.display = 'none'; root.classList.remove('liquid'); draw(); });
+    canvas.addEventListener('webglcontextrestored', function () {
+      liquid = pour(); if (!liquid) return;
+      shots.forEach(function (s) { s.style.visibility = s.style.clipPath = ''; }); canvas.style.display = ''; root.classList.add('liquid'); size();
+    });
   }
 
   function size() {
@@ -32,7 +37,7 @@
     if (drop.r < 1) { drop.x = seat.x; drop.y = seat.y; }
     last = -1; draw(); wake();
   }
-  function paint(c) { if (c !== colour) { colour = c; root.style.setProperty('--volt', c); } }
+  function paint(c) { if (c !== colour) { colour = c; root.style.setProperty('--volt', c); if (window.Alive) Alive.site = hex(c).map(function (v) { return v / 255; }); } }
 
   /* Without WebGL: show a shot through a plain rounded window. */
   function look(i, x, y, w, h, r, zoom, W, H) {
@@ -76,13 +81,13 @@
     });
 
     if (window.Sound) { Sound.reel(site(front), Math.sin(Math.PI * opened[front]), wave, s > .1 && s < end + .1); if (top !== passed) { passed = top; Sound.pass(.35 + wave * .6); } }
-    root.classList.toggle('in-reel', s > .62 && s < end + .25);
+    root.classList.toggle('in-reel', s > .62 && s < end + .25); root.dataset.top = shots[site(top)].dataset.top;
     dock.classList.toggle('on', s > .8 && s < end + .1);
     paint(s < end + .1 && (s > .3 || first) ? shots[site(top)].dataset.colour : LEAD);
     var now = site(top);
     if (now !== last) {
       last = now;
-      strip.style.transform = 'translateY(' + -now * 36 + 'px)';
+      strip.style.transform = 'translateY(' + (labels[0].offsetTop - labels[now].offsetTop) + 'px)';
       names.style.width = labels[now].offsetWidth + 'px';
       dock.href = shots[now].dataset.url;
       dock.setAttribute('aria-label', 'Open ' + labels[now].textContent + ' in a new tab');
@@ -97,7 +102,8 @@
     if (lastS > .3) drop.goal = 0;
     else if (alone) {                                        // scrolling draws it into the pill, which then opens
       var k = ease(clamp(lastS / .22)), o = oval.getBoundingClientRect(), b = stage.getBoundingClientRect();
-      drop.tx = mix(seat.x + Math.sin(time * .7) * 9, o.left - b.left + o.width / 2, k); drop.ty = mix(seat.y + Math.sin(time * .9 + 1) * 13, o.top - b.top + o.height / 2, k);
+      var mx = Tick.px - b.left - seat.x, my = Tick.py - b.top - seat.y, far = Math.hypot(mx, my) || 1, call = window.Alive && Alive.me.on ? Math.min(far, seat.r * .7) * Math.exp(-Math.pow(far / (seat.r * 3.2), 2)) : 0;     // metal calls to metal
+      drop.tx = mix(seat.x + Math.sin(time * .7) * 9 + mx / far * call, o.left - b.left + o.width / 2, k); drop.ty = mix(seat.y + Math.sin(time * .9 + 1) * 13 + my / far * call, o.top - b.top + o.height / 2, k);
       drop.goal = seat.r * (1 - .7 * k);
     }
     var px = drop.x, py = drop.y;
@@ -110,6 +116,7 @@
 
   if (liquid) {
     var chase = function (e) {
+      if (window.Alive && !Alive.page && !Tick.tired && e.pointerType !== 'touch') return;      // the pointer is a creature of its own now
       var b = stage.getBoundingClientRect(); idle = e.pointerType === 'touch' ? 90 : 0; drop.tx = e.clientX - b.left; drop.ty = e.clientY - b.top;
       if (drop.r < 1) { drop.x = drop.tx; drop.y = drop.ty; }
       drop.goal = lastS < .3 && !e.target.closest('a,button') ? Math.min(120, b.height * .115, b.width * .2) : 0; wake();
@@ -117,6 +124,11 @@
     stage.addEventListener('pointermove', chase, { passive: true }); stage.addEventListener('pointerdown', chase, { passive: true });
     stage.addEventListener('pointerleave', function () { idle = 1e3; wake(); });
   }
+  if (window.Alive && liquid) Alive.metal(function (add) {
+    if (lastS > .3 || !liquid) return; var b = stage.getBoundingClientRect(), o, w, h, x, y; if (drop.r * intro > 8) add(b.left + drop.x, b.top + drop.y, drop.r * intro);
+    o = oval.getBoundingClientRect(); h = o.height / 2 - 5; w = o.width / 2 - o.height / 2; x = Tick.px - o.left - o.width / 2; y = Tick.py - o.top - o.height / 2;         // and the nearest place on the rim of the pill
+    if (lastS < .04 && intro > .9 && Math.abs(x) < o.width && Math.abs(y) < o.height * 1.6) { var cx = Tick.clamp(x, -w, w), d = Math.hypot(x - cx, y) || 1; add(o.left + o.width / 2 + cx + (x - cx) / d * h, o.top + o.height / 2 + y / d * h, 5); }
+  });
   if (liquid) stage.addEventListener('click', function (e) {
     if (lastS > .3 || e.target.closest('a,button')) return;
     first = (first + 1) % n; wave = 1; drop.r *= .4; draw(); wake();

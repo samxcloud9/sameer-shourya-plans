@@ -151,6 +151,7 @@
 
   /* ---------- the instrument ---------- */
   function build() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}       // someone who presses play wants to hear it, also with an iPhone's silent switch on
     ctx = new Ctx(); rate = ctx.sampleRate; master = G(0); hush = G(1, master); bus = G(1, hush);
     var limit = ctx.createDynamicsCompressor(), room = ctx.createConvolver();
     limit.threshold.value = -9; limit.knee.value = 6; limit.ratio.value = 20; limit.attack.value = .002; limit.release.value = .2;
@@ -266,8 +267,6 @@
     if (on && t - steered > .07) { steered = t; wake *= .955; steer(); }
     if (still && loud < .004) { awake = false; loud = 0; }
   }, 5);
-  /* it says what it does on the first screen, then shrinks to its bars so it covers nothing */
-  window.addEventListener('scroll', function () { button.classList.toggle('tight', window.scrollY > innerHeight * .4); }, { passive: true });
   button.addEventListener('click', function () { set(!on); });
   document.addEventListener('visibilitychange', function () {
     if (!ctx || !on) return; clearTimeout(rest);
@@ -282,6 +281,6 @@
   }, { passive: true });
   /* the assistant speaks its answers */
   new MutationObserver(function (ms) {
-    ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.classList && n.classList.contains('bot') && !n.classList.contains('wait')) S.speak(n.textContent); }); });
+    ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.classList && n.classList.contains('bot') && !n.classList.contains('wait')) S.speak(n.textContent, +n.dataset.ms || undefined); }); });
   }).observe(document.getElementById('log'), { childList: true });
 })();

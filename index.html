@@ -343,7 +343,7 @@ td.no{color:var(--subtle)}
 <section class="ask" id="ask" data-theme="light" data-sec aria-labelledby="askH">
   <div class="wrap">
     <div class="head rv">
-      <h2 class="impact" id="askH"><span class="ln"><span>Go on,</span></span><span class="ln"><span style="--i:1">ask it.</span></span></h2>
+      <h2 class="impact" id="askH" aria-label="Go on, ask it."><span class="ln"><span>Go on,</span></span><span class="ln"><span style="--i:1">ask it.</span></span></h2>
       <p class="intro">A small scripted demo of the assistant I build. This one knows my plans and prices. Yours would know your business, and answer on WhatsApp.</p>
     </div>
     <div class="askgrid">
@@ -373,7 +373,7 @@ td.no{color:var(--subtle)}
   <div class="wrap">
     <div class="head rv">
       <span class="eyebrow fade" id="eyebrow">Plans</span>
-      <h2 class="impact" id="plansH"><span class="ln"><span>Pick your</span></span><span class="ln"><span style="--i:1;color:var(--accent-text)">plan.</span></span></h2>
+      <h2 class="impact" id="plansH" aria-label="Pick your plan."><span class="ln"><span>Pick your</span></span><span class="ln"><span style="--i:1;color:var(--accent-text)">plan.</span></span></h2>
     </div>
     <div class="finder" id="finder" aria-live="polite"></div>
     <div class="ctrls">
@@ -412,7 +412,7 @@ td.no{color:var(--subtle)}
   <div class="wrap">
     <div class="head rv" style="margin-bottom:0">
       <span class="eyebrow fade">Side by side</span>
-      <h2 class="impact" id="cmpH"><span class="ln"><span>Every plan,</span></span><span class="ln"><span style="--i:1;color:var(--accent-text)">compared.</span></span></h2>
+      <h2 class="impact" id="cmpH" aria-label="Every plan, compared."><span class="ln"><span>Every plan,</span></span><span class="ln"><span style="--i:1;color:var(--accent-text)">compared.</span></span></h2>
     </div>
     <div class="swrow">
       <button class="sw" role="switch" aria-checked="false" aria-labelledby="swl" aria-controls="cmp" id="sw"><span class="knob"></span></button>
@@ -431,7 +431,7 @@ td.no{color:var(--subtle)}
   <canvas id="grown" aria-hidden="true"></canvas>
   <h2 class="impact" id="magicH">Now put your name on it.</h2>
   <span class="seat" aria-hidden="true"></span>
-  <form id="bizForm"><label class="sr" for="biz">Your business name</label><input id="biz" enterkeyhint="go" autocapitalize="words" maxlength="28" autocomplete="organization" placeholder="Type your business name"><a class="btn" id="bizGo" href="mailto:sameershourya22@gmail.com?subject=Let%E2%80%99s%20build%20my%20site"><span class="roll"><span id="bizT" data-t="Build my site">Build my site</span></span><span class="tile"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></span></a></form>
+  <form id="bizForm"><label class="sr" for="biz">Your business name</label><input id="biz" enterkeyhint="go" autocapitalize="words" maxlength="28" autocomplete="organization" placeholder="Type your business name"><a class="btn" id="bizGo" href="mailto:sameershourya22@gmail.com?subject=Let%27s%20build%20my%20site"><span class="roll"><span id="bizT" data-t="Build my site">Build my site</span></span><span class="tile"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></span></a></form>
 </section>
 
 <section class="field" data-sec aria-labelledby="fieldH">
@@ -450,7 +450,7 @@ td.no{color:var(--subtle)}
   <div class="wrap">
     <div class="head rv">
       <span class="eyebrow fade">Design references</span>
-      <h2 class="impact" id="workH"><span class="ln"><span>Recent</span></span><span class="ln"><span style="--i:1;color:var(--accent-text)">work.</span></span></h2>
+      <h2 class="impact" id="workH" aria-label="Recent work."><span class="ln"><span>Recent</span></span><span class="ln"><span style="--i:1;color:var(--accent-text)">work.</span></span></h2>
     </div>
     <ul class="idx" id="workList"></ul>
   </div>
@@ -539,7 +539,7 @@ td.no{color:var(--subtle)}
     return '<tr><td>' + esc(r[0]) + '</td>' + c(r[1]) + c(r[2]) + c(r[3]) + '</tr>';
   }).join('');
   $('workList').innerHTML = WORK.map(function (w, i) {
-    return '<li class="fade" style="--i:' + i + '"><a href="' + w[1] + '" target="_blank" rel="noopener noreferrer"><span class="n">0' + (i + 1) + '</span><span class="t">' + esc(w[0]) + '</span><span class="d">' + esc(w[2]) + ARROW + '<span class="sr"> (opens in a new tab)</span></span><img class="thumb" src="img/' + w[3] + '-small.webp" alt="" loading="lazy" width="800" height="500"></a></li>';
+    return '<li class="fade" style="--i:' + i + '"><a href="' + w[1] + '" target="_blank" rel="noopener noreferrer"><span class="n">' + (i < 9 ? '0' : '') + (i + 1) + '</span><span class="t">' + esc(w[0]) + '</span><span class="d">' + esc(w[2]) + ARROW + '<span class="sr"> (opens in a new tab)</span></span><img class="thumb" src="img/' + w[3] + '-small.webp" alt="" loading="lazy" width="800" height="500"></a></li>';
   }).join('');
   $('workList').classList.add('rv');
 

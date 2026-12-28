@@ -40,7 +40,7 @@
     var sizes = pills.map(function (el) { return [el.offsetWidth, el.offsetHeight]; });
     function wake() { bodies.forEach(function (b) { M.Sleeping.set(b, false); }); }
     window.addEventListener('resize', function () {
-      room(); bodies.forEach(function (b) { M.Body.setPosition(b, { x: Math.min(b.position.x, W - 60), y: Math.min(b.position.y, H - 40) }); }); wake();
+      room(); var pad = Math.min(60, W / 2); bodies.forEach(function (b) { M.Body.setPosition(b, { x: Math.max(pad, Math.min(b.position.x, W - pad)), y: Math.min(b.position.y, H - 40) }); }); wake();
     });
 
     pills.forEach(function (el, i) {
@@ -67,8 +67,8 @@
     M.Events.on(engine, 'collisionStart', function (e) {
       if (!window.Sound) return;
       e.pairs.forEach(function (p) {
-        var speed = Math.hypot(p.bodyA.velocity.x - p.bodyB.velocity.x, p.bodyA.velocity.y - p.bodyB.velocity.y), b = p.bodyA.isStatic ? p.bodyB : p.bodyA;
-        if (speed > 1.6) Sound.knock(speed, pills[bodies.indexOf(b.parent)].offsetWidth);
+        var speed = Math.hypot(p.bodyA.velocity.x - p.bodyB.velocity.x, p.bodyA.velocity.y - p.bodyB.velocity.y), b = p.bodyA.isStatic ? p.bodyB : p.bodyA, idx = bodies.indexOf(b.parent);
+        if (speed > 1.6 && idx >= 0) Sound.knock(speed, pills[idx].offsetWidth);
       });
     });
     launch = function (tremble) {

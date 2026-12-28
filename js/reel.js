@@ -50,6 +50,7 @@
   var passed = 0;
   function draw() {
     var W = stage.clientWidth, H = stage.clientHeight, box = stage.getBoundingClientRect();
+    if (!W || !H) return;
     var s = reduce ? 0 : Math.max(0, -hero.getBoundingClientRect().top / H), end = START + step * (n - 1) + .35;
     if (Math.abs(s - lastS) > .0005) { wave = Math.min(1, wave + Math.abs(s - lastS) * 1.6); wake(); }
     lastS = s;
@@ -143,8 +144,9 @@
 
   /* After the loader: the window slides open inside the lime pill. */
   function ready() {
-    var picture = shots[0].querySelector('img');
+    var picture = shots[0].querySelector('img'), done = false;
     var open = function () {
+      if (done) return; done = true;
       reel.classList.add('on');
       if (reduce) { intro = 1; draw(); return; }
       wave = 1; wake();
@@ -154,7 +156,11 @@
         if (intro < 1) requestAnimationFrame(f);
       })(t0);
     };
-    setTimeout(function () { picture.decode ? picture.decode().then(open, open) : open(); }, reduce ? 0 : 1300);
+    setTimeout(function () {
+      if (!picture.decode) return open();
+      setTimeout(open, 1500);
+      picture.decode().then(open, open);
+    }, reduce ? 0 : 1300);
   }
   if (root.classList.contains('loaded')) ready(); else window.addEventListener('hero-ready', ready, { once: true });
 })();

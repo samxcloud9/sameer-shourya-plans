@@ -16,7 +16,7 @@
     var n = typed();
     label.textContent = n ? (T.W < 800 ? 'Build it' : 'Build ' + n) : 'Build my site';
     label.dataset.t = label.textContent;
-    go.href = 'mailto:sameershourya22@gmail.com?subject=' + encodeURIComponent(n ? 'Let\u2019s build the ' + n + ' website' : 'Let\u2019s build my site');
+    go.href = 'mailto:sameershourya22@gmail.com?subject=' + encodeURIComponent(n ? "Let's build the " + n + ' website' : "Let's build my site");
   }
   /* What can move on its own: a letter; a word, in scripts whose letters lean on each other; the whole line, when it runs from right to left. */
   var leaning = /[\u0900-\u0eff\u1000-\u109f\u1780-\u18af]/, leftward = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/;

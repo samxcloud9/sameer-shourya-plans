@@ -10,7 +10,12 @@
 
   /* ---------- the heavy things ---------- */
   function want(name, weight, job, must) { var o = { name: name, w: weight, must: must }; all.push(o); total += weight; function ok() { if (!o.ok) { o.ok = 1; came.push(o); } } job.then(ok, ok); }      // weight in kilobytes; must: the page does not open without it
-  function picture(img) { return (img.complete ? Promise.resolve() : new Promise(function (ok) { img.addEventListener('load', ok); img.addEventListener('error', ok); })).then(function () { return img.decode ? img.decode() : 0; }); }
+  function picture(img) {
+    return (img.complete ? Promise.resolve() : new Promise(function (ok) { img.addEventListener('load', ok, { once: true }); img.addEventListener('error', ok, { once: true }); })).then(function () {
+      if (!img.decode) return 0;
+      return Promise.race([img.decode().catch(function () { return 0; }), new Promise(function (ok) { setTimeout(ok, 2000); })]);
+    });
+  }
   function fetched(src) { var img = new Image(); img.fetchPriority = 'low'; img.src = src; return picture(img); }
   var names = [].map.call(document.querySelectorAll('#dock .names span span,#dock .names i span'), function (s) { return s.textContent; }), shots = [].slice.call(document.querySelectorAll('.reel img')), thumbs = [].slice.call(document.querySelectorAll('.idx .thumb'));
   if (document.fonts && document.fonts.load) [['Headline letters', '800 100px "Bricolage Grotesque"', 130], ['Reading letters', '500 16px "Mona Sans"', 40], ['Small letters', '500 16px "Unbounded"', 50]].forEach(function (f) { want(f[0], f[2], document.fonts.load(f[1]), true); });
